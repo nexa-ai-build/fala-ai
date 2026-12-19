@@ -309,6 +309,7 @@
     S.lang = S.profile.lang === 'en' ? 'en' : 'ar';
     applyLang();
     $('#splash').hidden = true; $('#auth').hidden = true; $('#shell').hidden = false;
+    const vn = $('#ver'); if (vn) vn.textContent = 'v' + (window.FALA_CONFIG.version || '1.0');
     S.booted = true;
     if (F.renderSettingsCard) F.renderSettingsCard();
     if (F.loadConversations) await F.loadConversations();
