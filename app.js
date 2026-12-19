@@ -51,7 +51,11 @@
       offlineQueue: 'لا يوجد اتصال — هيتابع أول ما النت يرجع',
       wrongPass: 'كلمة المرور قصيرة (٦ حروف على الأقل)',
       usernameTaken: 'اسم المستخدم محجوز، جرّب اسم تاني',
-      notFound: 'مفيش مستخدم بالاسم ده'
+      notFound: 'مفيش مستخدم بالاسم ده',
+      deviceCode: 'كود الجهاز', copy: 'نسخ', copied2: 'تم نسخ الكود', joinInvite: 'دخول بكود دعوة',
+      oldAccount: 'دخول بحساب قديم (إيميل)', addByCode: 'أضف جهاز بكوده', codeHint: 'مثال: A7K2Q9',
+      inviteCode: 'كود الدعوة', inviteHint: 'أي حد عنده الكود ده يقدر يدخل المحادثة', join: 'دخول',
+      codeNotFound: 'مفيش جهاز بالكود ده', inviteNotFound: 'كود الدعوة غير صحيح', back: 'رجوع'
     },
     en: {
       tagline: 'Instant messaging, status, calls, and an AI assistant inside your chats',
@@ -83,7 +87,11 @@
       offlineQueue: 'Offline — will retry when the network is back',
       wrongPass: 'Password is too short (6 characters min)',
       usernameTaken: 'Username is taken, try another',
-      notFound: 'No user with that username'
+      notFound: 'No user with that username',
+      deviceCode: 'Device code', copy: 'Copy', copied2: 'Code copied', joinInvite: 'Join with invite code',
+      oldAccount: 'Sign in with an old email account', addByCode: 'Add a device by code', codeHint: 'e.g. A7K2Q9',
+      inviteCode: 'Invite code', inviteHint: 'Anyone with this code can join the chat', join: 'Join',
+      codeNotFound: 'No device with that code', inviteNotFound: 'Invite code is not valid', back: 'Back'
     }
   };
   const t = (k) => (I18N[S.lang] && I18N[S.lang][k]) || I18N.ar[k] || k;
@@ -260,8 +268,11 @@
   /* ---------- boot ---------- */
   async function boot() {
     const { data } = await sb.auth.getSession();
-    if (data && data.session) { await startApp(); }
-    else { showAuth(); }
+    if (data && data.session) { await startApp(); return; }
+    // No account needed: create an anonymous device session automatically.
+    const { error } = await sb.auth.signInAnonymously();
+    if (error) { showAuth(); return; }
+    await startApp();
     sb.auth.onAuthStateChange((evt, session) => {
       if (evt === 'SIGNED_IN' && session && !S.booted) startApp();
       if (evt === 'SIGNED_OUT') { S.booted = false; showAuth(); }
@@ -693,10 +704,22 @@
       F.sheetItem('i-archive', c.archived ? t('unarchive') : t('archive'), '', '', () => setFlag(c, 'archived', !c.archived)),
       F.sheetItem('i-bell-off', c.muted ? t('unmuteChat') : t('muteChat'), '', '', () => setFlag(c, 'muted', !c.muted)),
       F.sheetItem('i-spark', t('askFala'), '', '', () => askFalaSheet()),
+      F.sheetItem('i-plus', t('inviteCode'), '', '', () => showInvite(c)),
       F.sheetItem('i-trash', t('deleteChat'), '', 'danger', () => deleteChat(c))
     ];
     F.openSheet(c.kind === 'ai' ? 'FALA AI' : (c.other_name || c.title || ''), items);
   });
+
+  async function showInvite(c) {
+    const { data } = await sb.from('fala_conversations').select('invite_code').eq('id', c.id).maybeSingle();
+    const code = data && data.invite_code;
+    const wrap = el('div');
+    wrap.innerHTML = '<p style="color:var(--txt-2);font-size:13px">' + esc(t('inviteHint')) + '</p>' +
+      '<div class="code-row"><input id="inv-show" readonly value="' + esc(code || '—') + '"><button class="link-btn sm" id="inv-copy">' + esc(t('copy')) + '</button></div>';
+    F.openSheet(t('inviteCode'), [wrap]);
+    $('#inv-copy').addEventListener('click', () => copyText(code || ''));
+  }
+  F.showInvite = showInvite;
 
   async function setFlag(c, key, val) {
     const { error } = await sb.from('fala_participants').update({ [key]: val }).eq('conversation_id', c.id).eq('user_id', uid());
@@ -717,8 +740,13 @@
   /* ================= new chat ================= */
   $('#btn-newchat').addEventListener('click', () => {
     const wrap = el('div');
-    wrap.innerHTML = '<label class="field"><span>' + esc(t('searchUser')) + '</span><input id="find-user" placeholder="username" autocomplete="off"></label><div id="find-results" class="panel-list"></div>';
+    wrap.innerHTML = '<label class="field"><span>' + esc(t('addByCode')) + '</span><input id="find-code" placeholder="' + esc(t('codeHint')) + '" autocomplete="off" style="text-transform:uppercase"></label>' +
+      '<button class="btn-gold" id="find-code-go">' + esc(t('startChat')) + '</button>' +
+      '<div class="list-head" style="padding-top:14px">' + (S.lang === 'ar' ? 'أو ابحث باسم المستخدم' : 'or search by username') + '</div>' +
+      '<label class="field"><input id="find-user" placeholder="username" autocomplete="off"></label><div id="find-results" class="panel-list"></div>';
     F.openSheet(t('newChat'), [wrap]);
+    $('#find-code-go').addEventListener('click', () => startByCode($('#find-code').value));
+    $('#find-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') startByCode($('#find-code').value); });
     const inp = $('#find-user');
     let timer = null;
     inp.addEventListener('input', () => {
@@ -746,7 +774,59 @@
         });
       }, 250);
     });
-    setTimeout(() => inp.focus(), 100);
+    setTimeout(() => $('#find-code').focus(), 100);
+  });
+
+  async function startByCode(code) {
+    const c = String(code || '').trim();
+    if (!c) { F.toast(t('codeHint')); return; }
+    const { data: cid, error } = await sb.rpc('fala_start_direct_by_code', { p_code: c });
+    if (error) { F.toast(t('codeNotFound')); return; }
+    F.closeSheet();
+    await F.loadConversations();
+    let conv = S.convs.find((x) => x.id === cid);
+    if (!conv) { await F.loadConversations(); conv = S.convs.find((x) => x.id === cid); }
+    if (conv) F.openChat(conv);
+  }
+  F.startByCode = startByCode;
+
+  function copyText(txt) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
+      else { const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+      F.toast(t('copied2'));
+    } catch (e) { F.toast(txt); }
+  }
+  F.copyText = copyText;
+
+  $('#btn-copy-code').addEventListener('click', () => copyText(S.profile.device_code || ''));
+  $('#btn-my-code').addEventListener('click', () => copyText(S.profile.device_code || ''));
+
+  $('#btn-join-invite').addEventListener('click', () => {
+    const wrap = el('div');
+    wrap.innerHTML = '<label class="field"><span>' + esc(t('inviteCode')) + '</span><input id="inv-code" placeholder="XXXXXXXX" autocomplete="off" style="text-transform:uppercase"></label>' +
+      '<button class="btn-gold" id="inv-go">' + esc(t('join')) + '</button>';
+    F.openSheet(t('joinInvite'), [wrap]);
+    $('#inv-go').addEventListener('click', async () => {
+      const code = $('#inv-code').value.trim();
+      if (!code) return;
+      const { data: cid, error } = await sb.rpc('fala_join_invite', { p_code: code });
+      if (error) { F.toast(t('inviteNotFound')); return; }
+      F.closeSheet();
+      await F.loadConversations();
+      const conv = S.convs.find((c) => c.id === cid);
+      if (conv) F.openChat(conv); else F.toast(t('saved'));
+    });
+  });
+
+  $('#btn-old-account').addEventListener('click', () => {
+    F.closeSheet();
+    $('#shell').hidden = true; $('#auth').hidden = false;
+    const b = $('#btn-auth-back'); if (b) b.hidden = false;
+  });
+  $('#btn-auth-back').addEventListener('click', async () => {
+    const { data } = await sb.auth.getSession();
+    if (data && data.session) { $('#auth').hidden = true; $('#shell').hidden = false; }
   });
 
   /* ================= AI inside chats ================= */
@@ -842,6 +922,7 @@
     F.paintAvatar(av, S.profile.name, S.profile.avatar_path);
     const txt = el('div', 'pc-txt', '<b>' + esc(S.profile.name) + '</b><span>@' + esc(S.profile.username) + '</span><small>' + esc(S.profile.about || (S.lang === 'ar' ? 'متاح' : 'Available')) + '</small>');
     card.appendChild(av); card.appendChild(txt);
+    const mc = $('#my-code-val'); if (mc) mc.textContent = S.profile.device_code || '—';
     card.onclick = () => openProfile();
   };
   F.renderSettingsCard = F.renderSettingsCard;
@@ -850,6 +931,7 @@
     $('#prof-name').value = S.profile.name || '';
     $('#prof-username').value = '@' + (S.profile.username || '');
     $('#prof-about').value = S.profile.about || '';
+    const pc = $('#prof-code'); if (pc) pc.value = S.profile.device_code || '';
     F.paintAvatar($('#prof-avatar'), S.profile.name, S.profile.avatar_path);
     F.showScreen('profile');
   }

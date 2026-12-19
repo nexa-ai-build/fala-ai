@@ -45,6 +45,7 @@
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 4.5 6.5 8.5H3v7h3.5L11 19.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
   <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 4.5 6.5 8.5H3v7h3.5L11 19.5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 20.5h16"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4.2"/><path d="M11 11l9 9M17 17l2-2M14 14l2-2"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/></symbol>
 </svg>
 
@@ -88,6 +89,7 @@
       </form>
       <p class="auth-msg" id="auth-msg"></p>
       <p class="auth-foot">FALA AI • <span data-i18n="privateChat">محادثاتك خاصة بحسابك</span></p>
+      <button class="link-btn" id="btn-auth-back" hidden data-i18n="back">رجوع</button>
     </div>
   </section>
 
@@ -170,6 +172,9 @@
           <button class="row-btn" id="btn-open-profile"><svg class="ic"><use href="#i-user"/></svg><span data-i18n="profile">الملف الشخصي</span></button>
           <button class="row-btn" id="btn-open-contacts"><svg class="ic"><use href="#i-users"/></svg><span data-i18n="contacts">جهات الاتصال</span></button>
           <button class="row-btn" id="btn-open-archived"><svg class="ic"><use href="#i-archive"/></svg><span data-i18n="archived">الأرشيف</span></button>
+          <button class="row-btn" id="btn-my-code"><svg class="ic"><use href="#i-spark"/></svg><span data-i18n="deviceCode">كود الجهاز</span><b id="my-code-val">—</b></button>
+          <button class="row-btn" id="btn-join-invite"><svg class="ic"><use href="#i-plus"/></svg><span data-i18n="joinInvite">دخول بكود دعوة</span></button>
+          <button class="row-btn" id="btn-old-account"><svg class="ic"><use href="#i-key"/></svg><span data-i18n="oldAccount">دخول بحساب قديم (إيميل)</span></button>
           <button class="row-btn" id="btn-lang"><svg class="ic"><use href="#i-globe"/></svg><span data-i18n="language">اللغة</span><b id="lang-val">العربية</b></button>
           <button class="row-btn" id="btn-about"><svg class="ic"><use href="#i-spark"/></svg><span data-i18n="aboutApp">عن التطبيق</span></button>
           <button class="row-btn danger" id="btn-logout"><svg class="ic"><use href="#i-logout"/></svg><span data-i18n="logout">تسجيل الخروج</span></button>
@@ -184,6 +189,7 @@
           <button class="avatar-edit" id="btn-avatar"><span class="avatar xl" id="prof-avatar"></span><span class="avatar-edit-badge"><svg class="ic"><use href="#i-camera"/></svg></span></button>
           <label class="field"><span data-i18n="name">الاسم</span><input id="prof-name" maxlength="40"></label>
           <label class="field"><span data-i18n="username">اسم المستخدم</span><input id="prof-username" readonly></label>
+          <label class="field"><span data-i18n="deviceCode">كود الجهاز (شاركه ليتواصل معك)</span><div class="code-row"><input id="prof-code" readonly><button class="link-btn sm" id="btn-copy-code" type="button" data-i18n="copy">نسخ</button></div></label>
           <label class="field"><span data-i18n="about">نبذة</span><input id="prof-about" maxlength="80" placeholder="متاح"></label>
           <button class="btn-gold" id="btn-save-profile" data-i18n="save">حفظ</button>
         </div>

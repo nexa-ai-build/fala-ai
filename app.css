@@ -209,3 +209,7 @@ a{color:var(--gold-2)}
 
 .toast{position:fixed;inset-inline:0;bottom:76px;margin:auto;width:max-content;max-width:86%;background:#1d1a12;color:var(--gold-2);border:1px solid rgba(217,180,91,.35);padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;z-index:90;pointer-events:none;text-align:center}
 .toast.show{opacity:1;transform:none}
+
+/* device / invite code rows */
+.code-row{display:flex;gap:8px;align-items:center}
+.code-row input{flex:1;letter-spacing:.22em;font-weight:700;color:var(--gold-2);text-align:center;text-transform:uppercase}
