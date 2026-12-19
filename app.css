@@ -212,4 +212,4 @@ a{color:var(--gold-2)}
 
 /* device / invite code rows */
 .code-row{display:flex;gap:8px;align-items:center}
-.code-row input{flex:1;letter-spacing:.22em;font-weight:700;color:var(--gold-2);text-align:center;text-transform:uppercase}
+.code-row input{flex:1;letter-spacing:.22em;font-weight:700;color:var(--gold-2);text-align:center;text-transform:uppercase;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;outline:none}
