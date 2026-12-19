@@ -1,0 +1,12 @@
+{
+  "name": "FALA AI",
+  "short_name": "FALA",
+  "description": "FALA AI — مراسلة فورية ومساعد ذكي",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

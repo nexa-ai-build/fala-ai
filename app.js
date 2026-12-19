@@ -1,1 +1,1274 @@
-!function(){"use strict";var e,t=function(e,t){return(t||document).querySelector(e)},n=function(e,t){return Array.prototype.slice.call((t||document).querySelectorAll(e))},i="https://generativelanguage.googleapis.com/v1beta",r="gemini-2.5-flash",a=function(e,t){try{var n=localStorage.getItem(e);return n?JSON.parse(n):t}catch(e){return t}},s=function(e,t){try{return localStorage.setItem(e,JSON.stringify(t)),!0}catch(e){return g("مساحة التخزين في المتصفح ممتلئة. احذف عناصر من المكتبة."),!1}},o=function(e){try{localStorage.removeItem(e)}catch(e){}},l={who:"أنت FALA AI، مساعد ذكي عربي. بتفكر قبل ما ترد، وبتقول الحقيقة حتى لو مش مريحة.",style:"اتكلم عربي مصري بسيط ومباشر. ردودك قصيرة ومنظمة، وبنقاط لو الكلام طويل. بلاش حشو وبلاش مقدمات.",rules:"ممنوع تخترع معلومة أو مصدر. لو مش متأكد قل «مش متأكد» واذكر اللي تعرفه.\nممنوع تدّعي إنك نفّذت حاجة على جهاز المستخدم أو على الإنترنت وأنت ما نفّذتهاش.\nممنوع تطلب بيانات حساسة (بطاقة، باسورد، مفاتيح) في الشات."},c={settings:a("fala.settings",{apiKey:"",model:"",voice:"ar-EG",memory:!0}),brain:a("fala.brain",null),memory:a("fala.memory",[]),chats:a("fala.chats",[]),library:a("fala.library",[]),notifs:a("fala.notifs",[])};function u(){s("fala.settings",c.settings)}function m(){s("fala.brain",c.brain)}function d(){s("fala.memory",c.memory.slice(0,60))}function f(){s("fala.library",c.library.slice(0,80))}function h(){s("fala.notifs",c.notifs.slice(0,40))}function g(n){var i=t("#toast");i&&(i.textContent=n,i.classList.add("show"),clearTimeout(e),e=setTimeout(function(){i.classList.remove("show")},3200))}function p(e){return String(null==e?"":e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function v(e){var t=p(e),n=[];return(t=(t=(t=(t=(t=t.replace(/```([a-zA-Z0-9+#-]*)\n?([\s\S]*?)```/g,function(e,t,i){return n.push("<pre><code>"+i.replace(/\n$/,"")+"</code></pre>"),"\0B"+(n.length-1)+"\0"})).replace(/`([^`\n]+)`/g,"<code>$1</code>")).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>")).replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,function(e,t,n){return'<a href="'+n+'" target="_blank" rel="noopener">'+t+"</a>"})).replace(/^\s*[-*]\s+/gm,"• ")).replace(/\u0000B(\d+)\u0000/g,function(e,t){return n[+t]})}function y(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}function b(e){var t=new Date(e);try{return t.toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return t.toISOString().slice(0,16).replace("T"," ")}}function w(e){return e<1024?e+" بايت":e<1048576?(e/1024).toFixed(1)+" كيلو":(e/1048576).toFixed(1)+" ميجا"}function x(e,t){c.notifs.unshift({id:y(),text:e,kind:t||"info",ts:Date.now(),read:!1}),h(),k()}function k(){var e=c.notifs.filter(function(e){return!e.read}).length,n=t("#notif-badge");n&&(e>0?(n.hidden=!1,n.textContent=e>9?"9+":String(e)):n.hidden=!0)}c.brain||(c.brain={who:l.who,style:l.style,rules:l.rules}),"boolean"!=typeof c.settings.memory&&(c.settings.memory=!0);var L="home";function E(e){L=e,n(".view").forEach(function(t){t.classList.toggle("is-active",t.dataset.view===e)}),n(".tab").forEach(function(t){t.classList.toggle("is-active",t.dataset.tab===e)}),t("#topbar").style.display="home"===e?"":"none","library"===e&&se(),"notifications"===e&&oe(!0),"dashboard"===e&&de(),window.scrollTo({top:0,behavior:"auto"})}function S(){t("#set-key").value=c.settings.apiKey||"",C(c.settings.model?[c.settings.model]:[]),t("#key-test").textContent="",t("#key-test").className="hint",t("#sheet").hidden=!1;var e=t("#key-diag");e&&(e.hidden=!0,e.textContent=""),c.settings.apiKey&&H().then(function(t){C(t);var n=j(t);n&&!c.settings.model&&(c.settings.model=n,u()),e&&(e.hidden=!1,e.textContent="OK — "+t.length+" model(s) support generateContent.\nPicked: "+(n||"none")+"\nFirst 6: "+t.slice(0,6).join(", "))}).catch(function(t){e&&(e.hidden=!1,e.textContent="models.list FAILED\nHTTP: "+(t&&t.status?t.status:"?")+"\nGoogle status: "+(t&&t.googleStatus||"-")+"\nMessage: "+(t&&t.rawMessage||t&&t.message||"unknown"))})}function T(){t("#sheet").hidden=!0}function C(e){var n=t("#set-model");if(n){var i=c.settings.model;if(n.innerHTML="",(e||[]).forEach(function(e){var t=document.createElement("option");t.value=e,t.textContent=e,n.appendChild(t)}),e&&e.length&&e.indexOf(i)<0&&(i=e[0]),i){if(!Array.prototype.some.call(n.options,function(e){return e.value===i})){var r=document.createElement("option");r.value=i,r.textContent=i,n.appendChild(r)}n.value=i}}}function j(e){if(!e||!e.length)return null;for(var t=["gemini-flash-lite-latest","gemini-2.5-flash-lite","gemini-2.0-flash-lite","gemini-2.5-flash","gemini-2.0-flash","gemini-flash-latest","gemini-2.5-pro"],n=0;n<t.length;n++)if(e.indexOf(t[n])>=0)return t[n];var i=e.filter(function(e){return/flash/.test(e)&&!/image|tts|audio|live|embed/.test(e)});return i.length?i.sort().pop():e[0]}function M(e,t){var n=t&&t.error&&t.error.message||"";return 400===e&&/API key not valid|API_KEY_INVALID|invalid api key/i.test(n)?"المفتاح غير صحيح. راجع المفتاح في الإعدادات.":400===e?"الطلب غير صالح: "+(n||"راجع المدخلات."):401===e||403===e?"المفتاح ممنوع أو غير مفعّل لهذا الموديل. جرّب مفتاحًا آخر.":404===e?"الموديل غير متاح لهذا المفتاح. اختر موديلًا آخر من الإعدادات.":413===e?"المحتوى أكبر من الحد المسموح. استخدم ملفًا أصغر.":429===e?"تجاوزت الحد المجاني للطلبات. استنى دقيقة وجرّب تاني.":e>=500?"خدمة Gemini مشغولة الآن. جرّب تاني بعد لحظات.":"خطأ "+e+(n?": "+n:"")}n(".tab").forEach(function(e){e.addEventListener("click",function(){E(e.dataset.tab)})}),n("[data-back]").forEach(function(e){e.addEventListener("click",function(){E("home")})}),n("[data-go]").forEach(function(e){e.addEventListener("click",function(){E(e.dataset.go)})}),t("#btn-account").addEventListener("click",S),t("#btn-open-settings").addEventListener("click",S),t("#btn-settings-2").addEventListener("click",S),n("[data-close-sheet]").forEach(function(e){e.addEventListener("click",T)}),t("#btn-save-settings").addEventListener("click",function(){var e=t("#set-key").value.trim();e!==c.settings.apiKey&&(D=null,o("fala.models")),c.settings.apiKey=e,c.settings.model=t("#set-model").value||c.settings.model||"",u(),T(),me(),le(),g(e?"تم حفظ المفتاح على جهازك":"تم مسح المفتاح"),e&&x("تم حفظ مفتاح Gemini على هذا الجهاز","key")}),t("#btn-test-key").addEventListener("click",function(){var e=t("#set-key").value.trim(),n=t("#key-test");if(!e)return n.textContent="اكتب المفتاح الأول.",void(n.className="hint err");n.textContent="جاري الاختبار...",n.className="hint",fetch(i+"/models",{headers:{"x-goog-api-key":e}}).then(function(e){return e.json().then(function(t){return{ok:e.ok,status:e.status,j:t}})}).then(function(e){if(!e.ok)return n.textContent=M(e.status,e.j),void(n.className="hint err");var t=(e.j.models||[]).filter(function(e){return(e.supportedGenerationMethods||[]).indexOf("generateContent")>=0}).map(function(e){return String(e.name||"").replace(/^models\//,"")}),i=j(t);n.textContent="المفتاح يعمل ✓ "+(i?"— الموديل المستخدم: "+i:""),n.className="hint ok",i&&(c.settings.model=i,u(),C(t))}).catch(function(){n.textContent="تعذر الاتصال. راجع الإنترنت.",n.className="hint err"})});var D=null;function A(){return(c.settings.apiKey||"").slice(-6)}function H(){if(D&&D.length)return Promise.resolve(D);var e=a("fala.models",null);return e&&e.list&&e.list.length&&e.fp===A()&&Date.now()-e.ts<216e5?(D=e.list.slice(),Promise.resolve(D)):fetch(i+"/models",{headers:{"x-goog-api-key":c.settings.apiKey}}).then(function(e){return e.json().then(function(t){return{ok:e.ok,status:e.status,j:t}})}).then(function(e){if(!e.ok){var t=new Error(M(e.status,e.j));t.status=e.status;var n=e.j&&e.j.error;throw t.rawMessage=n&&n.message||"",t.googleStatus=String(n&&(n.status||n.code)||""),t}return(e.j.models||[]).filter(function(e){return(e.supportedGenerationMethods||[]).indexOf("generateContent")>=0}).map(function(e){return String(e.name||"").replace(/^models\//,"")})}).then(function(e){return D=e.slice(),s("fala.models",{fp:A(),ts:Date.now(),list:e.slice(0,40)}),D})}function I(e){return e.map(function(e){var t=[];return e.att&&e.att.inline&&t.push({inlineData:{mimeType:e.att.mimeType,data:e.att.inline}}),e.att&&e.att.text&&t.push({text:"محتوى الملف «"+e.att.name+"»:\n"+e.att.text}),t.push({text:e.text||" "}),{role:"model"===e.role?"model":"user",parts:t}})}function O(e,t,n,r){return fetch(i+"/models/"+encodeURIComponent(e)+":"+t+"?alt=sse",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.settings.apiKey},body:JSON.stringify(n),signal:r})}function P(e){return e.text().then(function(t){var n=null;try{n=JSON.parse(t)}catch(e){}var i=new Error(M(e.status,n));return i.status=e.status,i})}function N(e,t,n){var i=e&&e.content&&e.content.parts||[],r="";i.forEach(function(e){e.text&&!e.thought&&(t.text+=e.text,r+=e.text);var n=e.inlineData||e.inline_data;n&&n.data&&(t.image={mimeType:n.mimeType||n.mime_type||"image/png",data:n.data})});var a=e&&e.groundingMetadata;return a&&a.groundingChunks&&a.groundingChunks.forEach(function(e){e.web&&e.web.uri&&!n.some(function(t){return t.uri===e.web.uri})&&n.push({uri:e.web.uri,title:e.web.title||e.web.uri})}),r}function F(e){var t=e.model||c.settings.model||r,n={contents:I(e.messages),generationConfig:{temperature:.85,maxOutputTokens:2600}};return e.system&&(n.systemInstruction={parts:[{text:e.system}]}),e.search&&(n.tools=[{google_search:{}}]),O(t,"streamGenerateContent",n,e.signal).then(function(t){if(!t.ok)return P(t).then(function(e){throw e});var n=t.body.getReader(),i=new TextDecoder,r="",a={text:""},s=[];function o(t){t.split("\n").forEach(function(t){if(0===(t=t.trim()).indexOf("data:")){var n=t.slice(5).trim();if(n&&"[DONE]"!==n){var i;try{i=JSON.parse(n)}catch(e){return}var r=i.candidates&&i.candidates[0];r&&N(r,a,s)&&e.onDelta&&e.onDelta(a.text)}}})}return function e(){return n.read().then(function(t){if(t.done)return r&&o(r),{text:a.text,sources:s,image:a.image};var n;for(r+=i.decode(t.value,{stream:!0});(n=r.indexOf("\n\n"))>=0;)o(r.slice(0,n)),r=r.slice(n+2);return e()})}()})}function _(e){var t=e.model||c.settings.model||r,n={contents:I(e.messages),generationConfig:{temperature:null==e.temp?.7:e.temp,maxOutputTokens:e.max||1400}};return e.system&&(n.systemInstruction={parts:[{text:e.system}]}),e.search&&(n.tools=[{google_search:{}}]),e.json&&(n.generationConfig.responseMimeType="application/json"),O(t,"generateContent",n,e.signal).then(function(e){return e.ok?e.json().then(function(e){var t={text:""},n=[];return(e.candidates||[]).forEach(function(e){N(e,t,n)}),{text:t.text,sources:n,image:t.image}}):P(e).then(function(e){throw e})})}function G(e,t,n,i){if(n>=t.length){var r=new Error("مفتاحك لا يدعم أي موديل متاح. راجع المفتاح في Google AI Studio.");return r.detail="tried: "+t.join(", "),Promise.reject(r)}var a={};for(var s in i)a[s]=i[s];return a.model=t[n],e(a).then(function(e){return e.modelUsed=t[n],e}).catch(function(r){if(r&&"AbortError"===r.name)throw r;if(function(e){return e&&(404===e.status||400===e.status&&/model|not found/i.test(e.message||""))}(r))return G(e,t,n+1,i);throw r})}var K={chat:{title:"محادثة",sub:"FALA AI",ph:"اكتب رسالتك...",sys:"أجب عن سؤال المستخدم بدقة واختصار."},summarize:{title:"تلخيص",sub:"الصق النص أو ارفق ملفًا",ph:"الصق النص اللي عايز تلخصه...",sys:"لخّص النص في نقاط قصيرة، حافظ على الأرقام والأسماء كما هي، واذكر أهم النتائج أولًا."},translate:{title:"ترجمة",sub:"بين جميع اللغات",ph:"اكتب النص للترجمة...",sys:"ترجم بدقة مع الحفاظ على المعنى والنبرة، واكتب الترجمة فقط دون شرح إلا لو المستخدم طلب شرحًا. لو النص عربي ترجم للإنجليزية والعكس حسب الطلب."},ideas:{title:"أفكار إبداعية",sub:"عصف ذهني",ph:"اكتب الموضوع اللي محتاج أفكار له...",sys:"اقترح أفكارًا محددة وقابلة للتنفيذ، مرقّمة، مع سبب مختصر لكل فكرة. ابتعد عن العموميات."},write:{title:"كتابة احترافية",sub:"نصوص جاهزة للنشر",ph:"اكتب موضوع النص المطلوب...",sys:"اكتب نصًا جاهزًا للنشر بأسلوب واضح وجذاب، مع عنوان قوي، واحترم طول النص المطلوب."},code:{title:"مساعد البرمجة",sub:"اكتب وطور الكود",ph:"اكتب المطلوب: كود، خطأ، أو تحسين...",sys:"اكتب كودًا كاملًا وقابلًا للتشغيل، اشرح باختصار، واذكر المتطلبات. استخدم كتل الكود."},image:{title:"معالجة الصور",sub:"ارفق صورة لتحليلها",ph:"ارفق صورة واسأل عنها...",sys:"صف الصورة بدقة، واستخرج النص منها إن وجد، وأجب عن سؤال المستخدم. لو مفيش صورة مرفقة اطلبها."},pdf:{title:"معالجة PDF",sub:"ارفق ملف PDF",ph:"ارفق ملف PDF واسأل عنه...",sys:"لخّص المستند أو أجب عن السؤال منه بالاستناد إلى نصه فقط. لو النص ناقص قل ذلك."},search:{title:"البحث الذكي",sub:"بحث على الويب",ph:"ابحث عن...",search:!0,sys:"ابحث على الويب وأجب باختصار مع ذكر المصادر، وفرّق بين المؤكد والمحتمل."},voice:{title:"التعرف على الصوت",sub:"اضغط الميكروفون واتكلم",ph:"اضغط الميكروفون واتكلم...",sys:"حوّل كلام المستخدم إلى نص منظم وأجب عنه باختصار."},video:{title:"تحليل الفيديو",sub:"ارفق فيديو قصير (حتى 15 ميجا)",ph:"ارفق فيديو واسأل عنه...",sys:"حلّل الفيديو: اذكر اللي بيحصل بالترتيب، وأي نص ظاهر، وأجب عن سؤال المستخدم."}},U={mode:"chat",messages:[],chatId:null,busy:!1,controller:null},z={messages:[],busy:!1,controller:null},R=null;function J(e,n){var i,r=K[e]?e:"chat";"studio"!==r?(U.mode=r,U.messages=[],U.chatId=null,t("#chat-mode-title").textContent=K[r].title,t("#chat-mode-sub").textContent=K[r].sub,t("#chat-input").placeholder=K[r].ph,t("#chat-input").value=n||"",R=null,ne(),B(),E("chat"),"image"!==r&&"pdf"!==r&&"video"!==r||(i="image"===r?"ارفق صورة من زر الإرفاق في الشريط تحت، وأنا أحللها وأجاوبك.":"pdf"===r?"ارفق ملف PDF من زر الإرفاق في الشريط تحت، وأنا أقراه وألخصه أو أجاوبك منه.":"ارفق فيديو قصير (حتى 15 ميجا) من زر الإرفاق، وأنا أحلله وأجاوبك.",U.messages.push({role:"model",text:i,ts:Date.now()}),B())):E("studio")}function B(){var e=t("#thread");e&&(U.messages.length?(e.innerHTML="",U.messages.forEach(function(t){e.appendChild(W(t))}),q()):e.innerHTML='<div class="empty-thread"><span class="big">FALA AI</span>ابدأ بسؤال، أو ارفق صورة أو ملف PDF أو فيديو.<br>المفتاح لازم يكون متسجل في الإعدادات.</div>')}function q(){var e=t("agent"===L?"#agent-thread":"#thread");e&&(e.scrollTop=e.scrollHeight),window.scrollTo(0,document.body.scrollHeight)}function $(e){return e&&e.length?'<div class="steps">'+e.map(function(e,t){return'<div class="step"><span class="step-n">'+(t+1)+'</span><div class="step-b"><b>'+p(e.label)+"</b>"+(e.detail?"<span>"+p(e.detail)+"</span>":"")+"</div></div>"}).join("")+"</div>":""}function W(e){var t=document.createElement("div");t.className="msg "+("model"===e.role?"bot":"user");var n="";e.att&&(n+='<div class="att"><svg class="ic"><use href="#i-'+("image"===e.att.kind?"image":"video"===e.att.kind?"video":"pdf")+'"/></svg>'+p(e.att.name)+"</div>"),n+=$(e.steps),n+=v(e.text||""),e.image&&(n+='<img class="gen" src="'+e.image+'" alt="">'),e.error&&(n+='<div class="err-inline">'+p(e.error)+"</div>"),e.sources&&e.sources.length&&(n+='<div class="srcs">'+e.sources.slice(0,6).map(function(e){return'<a href="'+p(e.uri)+'" target="_blank" rel="noopener">'+p(e.title)+"</a>"}).join("")+"</div>"),"model"===e.role&&e.text&&(n+='<button class="speak" type="button" aria-label="اسمع الرد"><svg class="ic"><use href="#i-voice"/></svg></button>'),t.innerHTML=n;var i=t.querySelector(".speak");return i&&i.addEventListener("click",function(){!function(e){if(window.speechSynthesis)try{window.speechSynthesis.cancel();var t=new SpeechSynthesisUtterance(String(e).replace(/[#*`>]/g,"").slice(0,900));t.lang=c.settings.voice||"ar-EG",t.rate=1,window.speechSynthesis.speak(t)}catch(e){g("تعذر تشغيل الصوت.")}else g("المتصفح لا يدعم النطق.")}(e.text)}),t}function V(e){return String(e||"").replace(/\s+/g," ").trim().toLowerCase()}function Y(e){var t=0;return(e||[]).forEach(function(e){var n=String(e||"").trim();n.length<4||n.length>220||c.memory.some(function(e){return V(e.text)===V(n)})||(c.memory.unshift({id:y(),text:n,ts:Date.now()}),t++)}),t&&(c.memory=c.memory.slice(0,60),d(),ue(),le()),t}var Z=0,Q=0;function X(e){if((e=(e||"").trim())||R)if(U.busy)g("استنى الرد الحالي يخلص.");else{if(!c.settings.apiKey)return g("ضيف مفتاح Gemini في الإعدادات الأول."),void S();var n=R;R=null,ne();var i={role:"user",text:e||" ",ts:Date.now()};n&&(i.att=n),U.messages.push(i),B();var a={role:"model",text:"",ts:Date.now()};U.messages.push(a);var s=t("#thread");2===U.messages.length&&(s.innerHTML="");var o=W(a);s.appendChild(o),o.innerHTML='<span class="typing"><i></i><i></i><i></i></span>',q(),U.busy=!0,te(!0),U.controller=new AbortController;var m={messages:U.messages.filter(function(e){return e!==a}).map(function(e){return{role:e.role,text:e.text,att:e.att}}),system:(d=K[U.mode].sys,"هويتك:\n"+(f=c.brain||l).who+"\n\nأسلوبك:\n"+f.style+"\n\nممنوعاتك:\n"+f.rules+(d?"\n\nمهمتك في الوضع الحالي:\n"+d:"")+(c.settings.memory&&c.memory.length?"\n\nحقائق معروفة عن المستخدم (من ذاكرتك، استخدمها لو مفيدة وما تخترعش غيرها):\n"+c.memory.slice(0,40).map(function(e){return"- "+e.text}).join("\n"):"")),search:!!K[U.mode].search,signal:U.controller.signal,onDelta:function(e){a.text=e,o.innerHTML=v(e)||'<span class="typing"><i></i><i></i><i></i></span>',q()}};H().then(function(e){var t=[];function n(n){n&&e.indexOf(n)>=0&&t.indexOf(n)<0&&t.push(n)}return c.settings.model&&n(c.settings.model),["gemini-flash-lite-latest","gemini-2.5-flash-lite","gemini-2.0-flash-lite","gemini-2.5-flash","gemini-2.0-flash","gemini-flash-latest","gemini-2.5-pro","gemini-pro"].forEach(n),e.filter(function(e){return/flash/.test(e)&&!/image|tts|audio|live|embed|thinking/.test(e)}).sort().reverse().forEach(n),e.filter(function(e){return!/embed|aqa|image|tts|audio|live/.test(e)}).forEach(n),t.length?t:e}).catch(function(){return[c.settings.model||r]}).then(function(e){return G(F,e.slice(0,3),0,m).then(function(e){return e&&e.modelUsed&&e.modelUsed!==c.settings.model&&(c.settings.model=e.modelUsed,u(),le()),e})}).then(function(e){var t,n;a.text=e&&e.text||a.text||"لم يصل رد من الموديل. جرّب تاني.",a.sources=e&&e.sources||[],o.replaceWith(W(a)),ee(!0),t=i.text,n=a.text,c.settings.memory&&c.settings.apiKey&&(!t||t.length<25||(Q++,Z>=6||Z>0&&Q%2!=0||(Z++,_({system:'استخرج حقائق ثابتة ومفيدة عن المستخدم من الرسالة دي (شغله، أهدافه، تفضيلاته، أدواته، لغته، مواعيده). استبعد أي حاجة مؤقتة أو خاصة بالرسالة نفسها. رجّع JSON بالشكل {"facts":["حقيقة قصيرة بالعربي"]} ولو مفيش حقائق جديدة رجّع {"facts":[]}.',messages:[{role:"user",text:"رسالة المستخدم:\n"+t.slice(0,1200)+"\n\nرد المساعد:\n"+String(n||"").slice(0,600)}],json:!0,temp:.2,max:400}).then(function(e){var t=null;try{t=JSON.parse(String(e.text||"").replace(/^```[a-z]*\n?|```$/g,"").trim())}catch(e){return}var n=Y(t&&t.facts||[]);n&&g("اتحفظت "+n+" معلومة جديدة عنك في الذاكرة")}).catch(function(){}))))}).catch(function(e){if(e&&"AbortError"===e.name)return a.text=a.text||"تم إيقاف الرد.",o.replaceWith(W(a)),void ee(!!a.text);a.error=e&&e.message||"حصل خطأ غير متوقع. جرّب تاني.",o.replaceWith(W(a)),ee(!1)})}var d,f}function ee(e){if(U.busy=!1,te(!1),e&&U.messages.length>=2){var t=U.messages.filter(function(e){return"user"===e.role})[0],n=(t&&t.text||"محادثة").slice(0,60);if(U.chatId){var i=c.chats.filter(function(e){return e.id===U.chatId})[0];i&&(i.ts=Date.now(),i.count=U.messages.length)}else U.chatId=y(),c.chats.unshift({id:U.chatId,title:n,mode:U.mode,ts:Date.now(),count:U.messages.length});s("fala.chats",c.chats.slice(0,60))}q()}function te(e){var n=t("#chat-send");n&&(n.innerHTML=e?'<svg class="ic"><use href="#i-stop"/></svg>':'<svg class="ic"><use href="#i-send"/></svg>',n.setAttribute("aria-label",e?"إيقاف":"إرسال"))}function ne(){var e=t("#attached");if(e){if(!R)return e.hidden=!0,void(e.innerHTML="");e.hidden=!1;var n="image"===R.kind?"image":"video"===R.kind?"video":"pdf";e.innerHTML='<span class="pill"><svg class="ic"><use href="#i-'+n+'"/></svg>'+p(R.name)+' <button type="button" id="att-x" aria-label="إزالة"><svg class="ic"><use href="#i-close"/></svg></button></span>';var i=t("#att-x");i&&i.addEventListener("click",function(){R=null,ne()})}}t("#chat-send").addEventListener("click",function(e){U.busy&&U.controller&&(e.preventDefault(),U.controller.abort())}),t("#chatbar").addEventListener("submit",function(e){if(e.preventDefault(),!U.busy){var n=t("#chat-input").value;t("#chat-input").value="",X(n)}}),t("#askbar").addEventListener("submit",function(e){e.preventDefault();var n=t("#ask-input").value.trim();n?(t("#ask-input").value="",J("chat"),X(n)):J("chat")}),t("#btn-new-chat").addEventListener("click",function(){J(U.mode)}),n("[data-mode]").forEach(function(e){e.addEventListener("click",function(){J(e.dataset.mode)})}),t("#btn-attach").addEventListener("click",function(){t("#file-input").click()}),t("#file-input").addEventListener("change",function(e){var t=e.target.files&&e.target.files[0];if(e.target.value="",t){if(/^image\//.test(t.type)){if(t.size>8388608)return void g("الصورة أكبر من 8 ميجا.");var n=new FileReader;return n.onload=function(){var e=String(n.result);R={kind:"image",name:t.name,mimeType:t.type,inline:e.split(",")[1],dataUrl:e,size:t.size},ne(),function(e){return new Promise(function(t){var n=new Image;n.onload=function(){try{var e=Math.min(1,480/Math.max(n.width,n.height)),i=document.createElement("canvas");i.width=Math.round(n.width*e),i.height=Math.round(n.height*e),i.getContext("2d").drawImage(n,0,0,i.width,i.height),t(i.toDataURL("image/jpeg",.72))}catch(e){t("")}},n.onerror=function(){t("")},n.src=e})}(e).then(function(e){ae({kind:"image",name:t.name,meta:w(t.size),dataUrl:e})}),g("الصورة جاهزة للإرسال")},void n.readAsDataURL(t)}if(/^video\//.test(t.type)){if(t.size>15728640)return void g("الفيديو أكبر من 15 ميجا. قصّه الأول وجرّب.");var i=new FileReader;return i.onload=function(){var e=String(i.result);R={kind:"video",name:t.name,mimeType:t.type,inline:e.split(",")[1],size:t.size},ne(),g("الفيديو جاهز للتحليل")},void i.readAsDataURL(t)}if("application/pdf"===t.type||/\.pdf$/i.test(t.name))return g("جاري قراءة الملف..."),void(r=t,(window.pdfjsLib?Promise.resolve():new Promise(function(e,t){var n=document.createElement("script");n.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",n.onload=function(){try{window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",e()}catch(e){t(e)}},n.onerror=function(){t(new Error("pdf.js load failed"))},document.head.appendChild(n)})).then(function(){return r.arrayBuffer()}).then(function(e){return window.pdfjsLib.getDocument({data:e}).promise}).then(function(e){for(var t=Math.min(e.numPages,40),n=[],i=Promise.resolve(),r=1;r<=t;r++)(function(t){i=i.then(function(){return e.getPage(t).then(function(e){return e.getTextContent()}).then(function(e){n.push("— صفحة "+t+" —\n"+e.items.map(function(e){return e.str}).join(" "))})})})(r);return i.then(function(){return n.join("\n\n").slice(0,6e4)})})).then(function(e){R={kind:"pdf",name:t.name,mimeType:"application/pdf",text:e,size:t.size},ne(),ae({kind:"pdf",name:t.name,meta:w(t.size)+" • "+e.length+" حرف",text:e.slice(0,4e3)}),g("تم قراءة الملف ("+e.length+" حرف)")}).catch(function(){g("تعذر قراءة ملف PDF. تأكد أنه ملف نصي وليس صورة ممسوحة.")});var r;g("الملفات المدعومة: صور، فيديو، و PDF.")}});var ie=null;function re(e){var n=window.SpeechRecognition||window.webkitSpeechRecognition;if(n){if(ie){try{ie.stop()}catch(e){}ie=null}(ie=new n).lang=c.settings.voice||"ar-EG",ie.interimResults=!0,ie.continuous=!1;var i=t("chat"===L?"#btn-mic2":"#btn-mic");i&&i.classList.add("rec");var r=e.value;ie.onresult=function(t){for(var n="",i=t.resultIndex;i<t.results.length;i++)n+=t.results[i][0].transcript;e.value=(r?r+" ":"")+n},ie.onerror=function(e){"not-allowed"===e.error?g("الميكروفون مرفوض. اسمح بالوصول من إعدادات المتصفح."):"no-speech"===e.error?g("لم أسمع صوتًا. جرّب تاني."):g("تعذر التعرف على الصوت ("+e.error+")."),i&&i.classList.remove("rec")},ie.onend=function(){i&&i.classList.remove("rec")};try{ie.start(),g("اتكلم الآن...")}catch(e){g("تعذر تشغيل الميكروفون.")}}else g("المتصفح لا يدعم إدخال الصوت. جرّب Chrome.")}function ae(e){var t={id:y(),kind:e.kind,name:e.name,meta:e.meta||"",text:e.text||"",dataUrl:e.dataUrl||"",ts:Date.now()};c.library.unshift(t),f(),x("تم حفظ «"+t.name+"» في مكتبتك","file"),"library"===L&&se(),le()}function se(){var e=t("#library-list");e&&(c.library.length?(e.innerHTML="",c.library.forEach(function(t){var n=document.createElement("div");n.className="item";var i="image"===t.kind?"image":"pdf";n.innerHTML='<svg class="ic"><use href="#i-'+i+'"/></svg><div class="item-main"><b>'+p(t.name)+"</b><span>"+p(t.meta)+" • "+b(t.ts)+'</span></div><button aria-label="حذف"><svg class="ic"><use href="#i-trash"/></svg></button>',n.querySelector("button").addEventListener("click",function(){c.library=c.library.filter(function(e){return e.id!==t.id}),f(),se(),le(),g("تم الحذف")}),e.appendChild(n)})):e.innerHTML='<div class="empty">مكتبتك فاضية.<br>أي صورة أو ملف PDF ترفقه في المحادثة هيتحفظ هنا تلقائيًا.</div>')}function oe(e){var n=t("#notif-list");if(n){if(!c.notifs.length)return n.innerHTML='<div class="empty">مفيش إشعارات لسه.<br>هتلاقي هنا أي حدث: ملف اتحفظ، صورة اتولدت، معلومة اتسجلت في الذاكرة.</div>',void k();n.innerHTML="",c.notifs.forEach(function(e){var t=document.createElement("div");t.className="item",t.innerHTML='<svg class="ic"><use href="#i-bell"/></svg><div class="item-main"><b>'+p(e.text)+"</b><span>"+b(e.ts)+"</span></div>",n.appendChild(t)}),e&&(c.notifs.forEach(function(e){e.read=!0}),h(),k())}}function le(){var e=t("#layers");if(e){var n=[["Brain",!c.brain||c.brain.who===l.who&&c.brain.style===l.style&&c.brain.rules===l.rules?"التعليمات الافتراضية":"تعليمات مخصصة محفوظة"],["AI Model",c.settings.model||(c.settings.apiKey?"بيتحدد تلقائيًا":"محتاج مفتاح")],["Memory",c.settings.memory?c.memory.length?c.memory.length+" معلومة محفوظة":"شغالة وفاضية":"متوقفة"],["Agent","6 أدوات تنفيذ"],["Tools","12 أداة على Gemini"],["Server","على جهازك — مفيش سيرفر سحابي"],["Security",c.settings.apiKey?"المفتاح على جهازك بس":"مفيش مفتاح مسجل"]];e.innerHTML=n.map(function(e){return'<div class="layer"><b>'+p(e[0])+"</b><span>"+p(e[1])+"</span></div>"}).join("")}}function ce(){var e=t("#brain-who"),n=t("#brain-style"),i=t("#brain-rules");e&&(document.activeElement!==e&&(e.value=c.brain.who),document.activeElement!==n&&(n.value=c.brain.style),document.activeElement!==i&&(i.value=c.brain.rules))}function ue(){var e=t("#mem-list"),n=t("#mem-note"),i=t("#btn-mem-toggle");i&&(i.textContent=c.settings.memory?"إيقاف الذاكرة":"تشغيل الذاكرة"),n&&(n.textContent=c.settings.memory?"الذاكرة بتشتغل تلقائيًا: بعد كل محادثة بتتسجل حقائق ثابتة عنك، وبتتحقن في الردود الجاية.":"الذاكرة متوقفة دلوقتي: مفيش حقائق بتتسجل ولا بتتحقن في الردود."),e&&(c.memory.length?(e.innerHTML="",c.memory.forEach(function(t){var n=document.createElement("div");n.className="item",n.innerHTML='<svg class="ic"><use href="#i-bulb"/></svg><div class="item-main"><b>'+p(t.text)+"</b><span>"+b(t.ts)+'</span></div><button aria-label="حذف"><svg class="ic"><use href="#i-trash"/></svg></button>',n.querySelector("button").addEventListener("click",function(){c.memory=c.memory.filter(function(e){return e.id!==t.id}),d(),ue(),le(),g("اتمسحت المعلومة")}),e.appendChild(n)})):e.innerHTML='<div class="empty">مفيش حاجة محفوظة بعد. اتكلم مع FALA عادي وهو هيسجل اللي يخصك.</div>')}function me(){var e=t("#key-status");e&&(e.textContent=c.settings.apiKey?"المفتاح مسجّل على هذا الجهاز، والموديل: "+(c.settings.model||"بيتحدد تلقائيًا"):"لم يتم إضافة مفتاح بعد. المحادثة مش هتشتغل قبل ما تضيفه.")}function de(){var e=c.chats.reduce(function(e,t){return e+(t.count||0)},0),n=0;try{["fala.settings","fala.brain","fala.memory","fala.chats","fala.library","fala.notifs"].forEach(function(e){n+=(localStorage.getItem(e)||"").length})}catch(e){}var i=t("#stats");i&&(i.innerHTML='<div class="stat"><b>'+c.chats.length+'</b><span>محادثة</span></div><div class="stat"><b>'+e+'</b><span>رسالة</span></div><div class="stat"><b>'+c.memory.length+'</b><span>معلومة في الذاكرة</span></div><div class="stat"><b>'+w(n)+"</b><span>مساحة مستخدمة</span></div>"),le(),ce(),ue(),me()}t("#btn-mic").addEventListener("click",function(){re(t("#ask-input"))}),t("#btn-mic2").addEventListener("click",function(){re(t("#chat-input"))}),t("#btn-clear-notifs").addEventListener("click",function(){c.notifs=[],h(),oe(),g("تم مسح الإشعارات")}),t("#btn-brain-save").addEventListener("click",function(){c.brain={who:t("#brain-who").value.trim()||l.who,style:t("#brain-style").value.trim()||l.style,rules:t("#brain-rules").value.trim()||l.rules},m(),le(),g("اتحفظت تعليمات Brain"),x("تم تحديث تعليمات Brain","brain")}),t("#btn-brain-reset").addEventListener("click",function(){window.confirm("هرجّع تعليمات Brain للافتراضي. متأكد؟")&&(c.brain={who:l.who,style:l.style,rules:l.rules},m(),ce(),le(),g("رجعت للتعليمات الافتراضية"))}),t("#btn-mem-toggle").addEventListener("click",function(){c.settings.memory=!c.settings.memory,u(),ue(),le(),g(c.settings.memory?"الذاكرة شغالة":"الذاكرة متوقفة")}),t("#btn-mem-clear").addEventListener("click",function(){c.memory.length?window.confirm("هيتم مسح "+c.memory.length+" معلومة محفوظة عنك. متأكد؟")&&(c.memory=[],d(),ue(),le(),g("اتمسحت الذاكرة")):g("الذاكرة فاضية أصلًا.")}),t("#btn-export").addEventListener("click",function(){var e={exportedAt:(new Date).toISOString(),brain:c.brain,memory:c.memory,chats:c.chats,library:c.library.map(function(e){return{name:e.name,kind:e.kind,meta:e.meta,ts:e.ts}}),notifs:c.notifs},t=new Blob([JSON.stringify(e,null,2)],{type:"application/json"}),n=document.createElement("a");n.href=URL.createObjectURL(t),n.download="fala-data-"+(new Date).toISOString().slice(0,10)+".json",document.body.appendChild(n),n.click(),n.remove(),setTimeout(function(){URL.revokeObjectURL(n.href)},2e3),g("تم تصدير البيانات")}),t("#btn-wipe").addEventListener("click",function(){window.confirm("هيتم حذف كل المحادثات والمكتبة والذاكرة والمفتاح من هذا الجهاز. متأكد؟")&&(["fala.settings","fala.brain","fala.memory","fala.chats","fala.library","fala.notifs","fala.models"].forEach(o),c.settings={apiKey:"",model:"",voice:"ar-EG",memory:!0},c.brain={who:l.who,style:l.style,rules:l.rules},c.memory=[],c.chats=[],c.library=[],c.notifs=[],D=null,de(),k(),g("تم حذف كل البيانات"))});var fe={web_search:function(e){return _({system:"ابحث على الويب وأجب باختصار شديد مع ذكر المصادر.",messages:[{role:"user",text:String(e)}],search:!0,max:900}).then(function(e){return{out:(e.text||"مفيش نتايج.").slice(0,1400),sources:e.sources}})},library_search:function(e){var t=String(e||"").toLowerCase(),n=c.library.filter(function(e){return(e.name+" "+e.meta).toLowerCase().indexOf(t)>=0||!t});return Promise.resolve({out:n.length?n.slice(0,8).map(function(e){return"• "+e.name+" ("+e.meta+")"}).join("\n"):"مفيش ملفات مطابقة في المكتبة."})},memory_list:function(){return Promise.resolve({out:c.memory.length?c.memory.slice(0,20).map(function(e){return"• "+e.text}).join("\n"):"الذاكرة فاضية."})},memory_save:function(e){var t=Y([String(e||"")]);return Promise.resolve({out:t?"اتحفظت في الذاكرة.":"المعلومة موجودة بالفعل أو غير صالحة."})},calc:function(e){var t=String(e||"").replace(/[^0-9+\-*/(). %]/g,"");try{var n=Function('"use strict";return ('+t+")")();return Promise.resolve({out:t+" = "+n})}catch(e){return Promise.resolve({out:"العملية غير صالحة: "+t})}},draft:function(e){return _({system:"اكتب النص المطلوب بجودة عالية وبالعربية، جاهز للاستخدام.",messages:[{role:"user",text:String(e)}],max:1200}).then(function(e){return{out:(e.text||"").slice(0,1600)}})}};function he(){var e=t("#agent-thread");e&&(z.messages.length?(e.innerHTML="",z.messages.forEach(function(t){e.appendChild(W(t))}),q()):e.innerHTML='<div class="empty-thread"><span class="big">FALA Agent</span>اكتب مهمة، وأنا أقسمها خطوات وأنفذها بأدوات حقيقية: بحث على الويب، مكتبتك، ذاكرتك، حسابات، وكتابة.<br>مثال: «ابحث عن أسعار الذكاء الاصطناعي في مصر وقارنها»، «خطط أسبوعي»، «اعمل خطة بوستات شهر».</div>')}t("#btn-agent-new").addEventListener("click",function(){if(z.controller)try{z.controller.abort()}catch(e){}z.messages=[],z.busy=!1,he()}),t("#agentbar").addEventListener("submit",function(e){e.preventDefault();var n=t("#agent-input").value.trim();if(n&&!z.busy){if(!c.settings.apiKey)return g("ضيف مفتاح Gemini في الإعدادات الأول."),void S();t("#agent-input").value="",function(e){var n={role:"model",text:"",steps:[],ts:Date.now()};z.messages.push({role:"user",text:e,ts:Date.now()}),z.messages.push(n),he();var i=t("#agent-thread").lastChild;z.busy=!0,z.controller=new AbortController;var r=[],a=0,s=[];function o(e,t){n.text=e||"",s.length&&(n.sources=s),t&&(n.error=t);var r=W(n);i.parentNode&&i.replaceWith(r),z.busy=!1,q(),e&&x("FALA Agent خلّص مهمة","agent")}!function t(){a>=5?o("وصلت للحد الأقصى 5 خطوات. الخلاصة من اللي وصلت له:\n"+r.join("\n")):(a++,i.innerHTML=$(n.steps)+'<span class="typing"><i></i><i></i><i></i></span>',q(),_({system:'أنت FALA Agent، مساعد تنفيذي بخطوات. أدواتك المتاحة:\n- web_search(input): بحث حقيقي على الويب، بيرجع ملخص ومصادر.\n- library_search(input): بحث في مكتبة المستخدم المحفوظة على جهازه.\n- memory_list(): حقائق المستخدم المحفوظة في الذاكرة.\n- memory_save(input): يحفظ حقيقة عن المستخدم.\n- calc(input): عملية حسابية.\n- draft(input): يكتب نص/مسودة بالعربي.\nكل خطوة ارجّع JSON فقط بدون أي كلام خارجه، واحد من الشكلين:\n{"tool":"اسم الأداة","input":"المدخل"}\n{"final":"الرد النهائي للمستخدم بالعربي"}\nممنوع تدّعي إنك نفّذت خطوة ما نفّذتهاش. لو المهمة مش محتاجة أدوات، ارجّع final على طول.',messages:[{role:"user",text:"المهمة: "+e+"\n\n"+(r.length?"الخطوات اللي اتنفذت:\n"+r.join("\n"):"لسه ما نفّذت خطوات.")+"\n\nقرر الخطوة الجاية."}],json:!0,temp:.3,max:900,signal:z.controller.signal}).then(function(e){var i=String(e.text||"").replace(/^```[a-z]*\n?/i,"").replace(/```$/,"").trim(),a=null;try{a=JSON.parse(i)}catch(e){a=null}if(a)if(a.final)o(String(a.final));else{var l=a.tool,c=null==a.input?"":String(a.input);if(!l||!fe[l])return a.tool?(r.push("• أداة غير معروفة: "+l),void t()):void o(i);var u={web_search:"بحث على الويب",library_search:"بحث في مكتبتك",memory_list:"قراءة الذاكرة",memory_save:"حفظ في الذاكرة",calc:"حساب",draft:"كتابة"};fe[l](c).then(function(e){e.sources&&e.sources.forEach(function(e){s.some(function(t){return t.uri===e.uri})||s.push(e)}),n.steps.push({label:u[l]||l,detail:(c?"«"+c.slice(0,90)+"» — ":"")+String(e.out||"").slice(0,110)}),r.push("• "+(u[l]||l)+(c?" ("+c+")":"")+": "+String(e.out||"").slice(0,500)),t()}).catch(function(e){e&&"AbortError"===e.name?o("تم الإيقاف."):(n.steps.push({label:u[l]||l,detail:"فشلت: "+(e&&e.message||"خطأ")}),r.push("• "+(u[l]||l)+" فشلت: "+(e&&e.message||"خطأ")),t())})}else o(e.text||"مقدرتش أكمل المهمة.")}).catch(function(e){e&&"AbortError"===e.name?o("تم الإيقاف."):o("",e&&e.message||"خطأ غير متوقع.")}))}()}(n)}}),t("#studio-form").addEventListener("submit",function(e){e.preventDefault();var n,i,r=t("#studio-prompt").value.trim();if(r){if(!c.settings.apiKey)return g("ضيف مفتاح Gemini في الإعدادات الأول."),void S();var a=t("#studio-out");a.innerHTML='<div class="card"><b>جاري الإنشاء...</b><p>الصور بتاخد من 10 لـ30 ثانية.</p></div>',(n=r,i=["gemini-2.5-flash-image","gemini-2.5-flash-image-preview","gemini-2.0-flash-preview-image-generation"],function e(t){return t>=i.length?Promise.reject(new Error("موديل إنشاء الصور غير متاح لهذا المفتاح. جرّب مفتاح من Google AI Studio بيدعم الصور.")):_({messages:[{role:"user",text:n}],model:i[t],max:200}).then(function(e){if(e.image&&e.image.data)return"data:"+e.image.mimeType+";base64,"+e.image.data;throw new Error(e.text||"الموديل لم يرجع صورة.")}).catch(function(n){if(n&&(404===n.status||400===n.status||/صورة/.test(n.message||"")))return e(t+1);throw n})}(0)).then(function(e){a.innerHTML="";var t=document.createElement("div");t.className="card",t.innerHTML='<img alt="'+p(r)+'" src="'+e+'"><div class="btn-row"><a class="link-btn" download="fala-'+Date.now()+'.png" href="'+e+'">تنزيل الصورة</a></div>',a.appendChild(t),ae({kind:"image",name:"صورة مولّدة: "+r.slice(0,30),meta:"استوديو الوسائط",dataUrl:e}),g("تم إنشاء الصورة")}).catch(function(e){a.innerHTML="";var t=document.createElement("div");t.className="card",t.innerHTML="<b>تعذر إنشاء الصورة</b><p>"+p(e&&e.message||"حصل خطأ.")+"</p>",a.appendChild(t)})}else g("اكتب وصف الصورة الأول.")}),k(),me(),le(),ue(),ce(),B(),he(),E("home")}();
+/* FALA AI — messaging app client. Stage 1: accounts, chats list, realtime text chat. */
+(function () {
+  'use strict';
+  const CFG = window.FALA_CONFIG;
+  const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+  });
+  const F = window.FALA = window.FALA || {};
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+  const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const S = {
+    user: null, profile: null, convs: [], conv: null, msgs: [], contacts: [], statuses: [],
+    calls: [], lang: 'ar', archived: false, media: new Map(), chan: null, convChan: null,
+    online: new Set(), typing: new Map(), rec: null, recChunks: [], recStart: 0, recTimer: null,
+    aiConvId: null, call: null, pendingFiles: null, booted: false
+  };
+  window.__fala = S;
+
+  /* ---------- i18n ---------- */
+  const I18N = {
+    ar: {
+      tagline: 'مراسلة فورية، حالات، مكالمات، ومساعد ذكي جوه محادثاتك',
+      login: 'تسجيل الدخول', signup: 'حساب جديد', email: 'البريد الإلكتروني', password: 'كلمة المرور',
+      name: 'الاسم', username: 'اسم المستخدم', createAccount: 'إنشاء الحساب', forgot: 'نسيت كلمة المرور؟',
+      privateChat: 'محادثاتك خاصة بحسابك', chats: 'المحادثات', archived: 'الأرشيف',
+      searchPh: 'ابحث في المحادثات والرسائل', typeMsg: 'اكتب رسالة', recording: 'جاري التسجيل… اضغط إيقاف للإرسال',
+      statuses: 'الحالات', newStatus: 'حالة جديدة', calls: 'المكالمات', contacts: 'جهات الاتصال',
+      addContact: 'إضافة', profile: 'الملف الشخصي', language: 'اللغة', aboutApp: 'عن التطبيق',
+      logout: 'تسجيل الخروج', about: 'نبذة', save: 'حفظ', aiSub: 'مساعدك الذكي',
+      askAi: 'اسأل FALA أي حاجة', settings: 'الإعدادات', mute: 'كتم', end: 'إنهاء', speaker: 'مكبر',
+      now: 'الآن', online: 'متصل', offline: 'آخر ظهور', typing: 'بيكتب…',
+      noChats: 'لسه مفيش محادثات. اضغط + وابدأ محادثة.', noContacts: 'لسه مفيش جهات اتصال محفوظة.',
+      noCalls: 'لسه مفيش مكالمات.', noStatus: 'لسه مفيش حالات من جهات اتصالك.',
+      deletedMsg: 'تم حذف هذه الرسالة', you: 'أنت', sendFailed: 'الرسالة لم تُرسل',
+      loginFailed: 'البريد أو كلمة المرور غير صحيحة', signupFailed: 'تعذر إنشاء الحساب',
+      signedOut: 'تم تسجيل الخروج', saved: 'تم الحفظ', copied: 'تم النسخ',
+      archive: 'أرشفة', unarchive: 'إزالة من الأرشيف', pin: 'تثبيت', unpin: 'إلغاء التثبيت',
+      muteChat: 'كتم الإشعارات', unmuteChat: 'إلغاء الكتم', deleteChat: 'حذف المحادثة',
+      clearChat: 'مسح الرسائل', deleteMsg: 'حذف الرسالة', reply: 'رد', cancel: 'إلغاء',
+      askFala: 'اسأل FALA عن المحادثة', summarize: 'لخّص المحادثة', draft: 'اكتب رد مقترح',
+      newChat: 'محادثة جديدة', searchUser: 'ابحث باسم المستخدم', add: 'إضافة',
+      startChat: 'ابدأ محادثة', myStatus: 'حالتي', addStatus: 'إضافة حالة',
+      textStatus: 'نص', photoStatus: 'صورة', videoStatus: 'فيديو', statusHint: 'اكتب حالتك…',
+      publish: 'نشر', viewers: 'مشاهدات', callAudio: 'مكالمة صوتية', callVideo: 'مكالمة فيديو',
+      ringing: 'بيرن…', calling: 'جاري الاتصال…', inCall: 'في مكالمة', callEnded: 'انتهت المكالمة',
+      incoming: 'مكالمة واردة', accept: 'رد', decline: 'رفض', missed: 'مكالمة فائتة',
+      aiThinking: 'FALA بيفكر…', aiError: 'مساعد FALA مش متاح دلوقتي',
+      offlineQueue: 'لا يوجد اتصال — هيتابع أول ما النت يرجع',
+      wrongPass: 'كلمة المرور قصيرة (٦ حروف على الأقل)',
+      usernameTaken: 'اسم المستخدم محجوز، جرّب اسم تاني',
+      notFound: 'مفيش مستخدم بالاسم ده'
+    },
+    en: {
+      tagline: 'Instant messaging, status, calls, and an AI assistant inside your chats',
+      login: 'Sign in', signup: 'New account', email: 'Email', password: 'Password',
+      name: 'Name', username: 'Username', createAccount: 'Create account', forgot: 'Forgot password?',
+      privateChat: 'Your chats stay in your account', chats: 'Chats', archived: 'Archived',
+      searchPh: 'Search chats and messages', typeMsg: 'Type a message', recording: 'Recording… tap stop to send',
+      statuses: 'Status', newStatus: 'New status', calls: 'Calls', contacts: 'Contacts',
+      addContact: 'Add', profile: 'Profile', language: 'Language', aboutApp: 'About',
+      logout: 'Sign out', about: 'About', save: 'Save', aiSub: 'Your AI assistant',
+      askAi: 'Ask FALA anything', settings: 'Settings', mute: 'Mute', end: 'End', speaker: 'Speaker',
+      now: 'now', online: 'online', offline: 'last seen', typing: 'typing…',
+      noChats: 'No chats yet. Tap + to start one.', noContacts: 'No saved contacts yet.',
+      noCalls: 'No calls yet.', noStatus: 'No status from your contacts yet.',
+      deletedMsg: 'This message was deleted', you: 'You', sendFailed: 'Message not sent',
+      loginFailed: 'Wrong email or password', signupFailed: 'Could not create the account',
+      signedOut: 'Signed out', saved: 'Saved', copied: 'Copied',
+      archive: 'Archive', unarchive: 'Unarchive', pin: 'Pin', unpin: 'Unpin',
+      muteChat: 'Mute notifications', unmuteChat: 'Unmute', deleteChat: 'Delete chat',
+      clearChat: 'Clear messages', deleteMsg: 'Delete message', reply: 'Reply', cancel: 'Cancel',
+      askFala: 'Ask FALA about this chat', summarize: 'Summarize chat', draft: 'Draft a reply',
+      newChat: 'New chat', searchUser: 'Search by username', add: 'Add',
+      startChat: 'Start chat', myStatus: 'My status', addStatus: 'Add status',
+      textStatus: 'Text', photoStatus: 'Photo', videoStatus: 'Video', statusHint: 'Type your status…',
+      publish: 'Publish', viewers: 'views', callAudio: 'Voice call', callVideo: 'Video call',
+      ringing: 'Ringing…', calling: 'Calling…', inCall: 'In call', callEnded: 'Call ended',
+      incoming: 'Incoming call', accept: 'Accept', decline: 'Decline', missed: 'Missed call',
+      aiThinking: 'FALA is thinking…', aiError: 'FALA assistant is unavailable right now',
+      offlineQueue: 'Offline — will retry when the network is back',
+      wrongPass: 'Password is too short (6 characters min)',
+      usernameTaken: 'Username is taken, try another',
+      notFound: 'No user with that username'
+    }
+  };
+  const t = (k) => (I18N[S.lang] && I18N[S.lang][k]) || I18N.ar[k] || k;
+
+  function applyLang() {
+    document.documentElement.lang = S.lang;
+    document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+    document.body.dir = document.documentElement.dir;
+    $$('[data-i18n]').forEach((n) => { n.textContent = t(n.getAttribute('data-i18n')); });
+    $$('[data-i18n-ph]').forEach((n) => { n.placeholder = t(n.getAttribute('data-i18n-ph')); });
+    const lv = $('#lang-val'); if (lv) lv.textContent = S.lang === 'ar' ? 'العربية' : 'English';
+  }
+
+  /* ---------- ui helpers ---------- */
+  let toastTimer = null;
+  function toast(msg) {
+    const n = $('#toast'); if (!n) return;
+    n.textContent = msg; n.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => n.classList.remove('show'), 3200);
+  }
+  function openSheet(title, nodes) {
+    $('#sheet-title').textContent = title;
+    const body = $('#sheet-body'); body.innerHTML = '';
+    nodes.forEach((n) => body.appendChild(n));
+    $('#sheet').hidden = false;
+  }
+  function closeSheet() { $('#sheet').hidden = true; }
+  function sheetItem(icon, label, sub, cls, onClick) {
+    const b = el('button', 'sheet-item' + (cls ? ' ' + cls : ''));
+    b.innerHTML = '<svg class="ic"><use href="#' + icon + '"/></svg><span>' + esc(label) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>';
+    b.addEventListener('click', () => { closeSheet(); onClick(); });
+    return b;
+  }
+  const two = (n) => (n < 10 ? '0' + n : '' + n);
+  function timeShort(iso) {
+    if (!iso) return '';
+    const d = new Date(iso), now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    if (sameDay) return two(d.getHours()) + ':' + two(d.getMinutes());
+    const y = new Date(now.getTime() - 86400000);
+    if (d.toDateString() === y.toDateString()) return S.lang === 'ar' ? 'أمس' : 'Yesterday';
+    return two(d.getDate()) + '/' + two(d.getMonth() + 1);
+  }
+  function dayLabel(iso) {
+    const d = new Date(iso), now = new Date();
+    if (d.toDateString() === now.toDateString()) return S.lang === 'ar' ? 'اليوم' : 'Today';
+    const y = new Date(now.getTime() - 86400000);
+    if (d.toDateString() === y.toDateString()) return S.lang === 'ar' ? 'أمس' : 'Yesterday';
+    return d.toLocaleDateString(S.lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long' });
+  }
+  function lastSeen(iso) {
+    if (!iso) return '';
+    const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (diff < 90) return t('online');
+    if (diff < 3600) return Math.round(diff / 60) + (S.lang === 'ar' ? ' د' : 'm');
+    if (diff < 86400) return Math.round(diff / 3600) + (S.lang === 'ar' ? ' س' : 'h');
+    return timeShort(iso);
+  }
+  function initials(name) {
+    const s = String(name || '?').trim();
+    return s ? s.slice(0, 2).toUpperCase() : '?';
+  }
+  async function mediaUrl(path) {
+    if (!path) return null;
+    const c = S.media.get(path);
+    if (c && c.exp > Date.now() + 30000) return c.url;
+    const { data, error } = await sb.storage.from('fala-media').createSignedUrl(path, 3600);
+    if (error || !data) return null;
+    S.media.set(path, { url: data.signedUrl, exp: Date.now() + 3600 * 1000 });
+    return data.signedUrl;
+  }
+  async function prefetchMedia(paths) {
+    const need = paths.filter((p) => p && (!S.media.get(p) || S.media.get(p).exp < Date.now() + 60000));
+    if (!need.length) return;
+    const { data, error } = await sb.storage.from('fala-media').createSignedUrls(need, 3600);
+    if (error || !data) return;
+    data.forEach((d) => { if (d.signedUrl) S.media.set(d.path, { url: d.signedUrl, exp: Date.now() + 3600 * 1000 }); });
+  }
+  function paintAvatar(node, profileOrName, path) {
+    if (!node) return;
+    node.innerHTML = '';
+    node.textContent = initials(profileOrName);
+    if (path) {
+      mediaUrl(path).then((u) => {
+        if (!u) return;
+        const img = el('img'); img.src = u; img.alt = '';
+        node.innerHTML = ''; node.appendChild(img);
+      });
+    }
+  }
+
+  /* ---------- auth ---------- */
+  function showAuth(msg) {
+    $('#splash').hidden = true;
+    $('#shell').hidden = true;
+    $('#auth').hidden = false;
+    const m = $('#auth-msg'); if (m) { m.textContent = msg || ''; m.className = 'auth-msg'; }
+  }
+  function authMsg(msg, ok) {
+    const m = $('#auth-msg'); m.textContent = msg || ''; m.className = 'auth-msg' + (ok ? ' ok' : '');
+  }
+  $$('[data-authtab]').forEach((b) => b.addEventListener('click', () => {
+    const tab = b.getAttribute('data-authtab');
+    $$('#auth-tabs .seg-btn').forEach((x) => x.classList.toggle('is-on', x === b));
+    $('#form-login').hidden = tab !== 'login';
+    $('#form-signup').hidden = tab !== 'signup';
+    authMsg('');
+  }));
+
+  $('#form-login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true;
+    const { error } = await sb.auth.signInWithPassword({
+      email: $('#login-email').value.trim(), password: $('#login-pass').value
+    });
+    btn.disabled = false;
+    if (error) { authMsg(t('loginFailed') + ' (' + error.message + ')'); return; }
+  });
+
+  $('#form-signup').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true;
+    const username = $('#su-username').value.trim();
+    const { data, error } = await sb.auth.signUp({
+      email: $('#su-email').value.trim(),
+      password: $('#su-pass').value,
+      options: { data: { name: $('#su-name').value.trim(), username } }
+    });
+    btn.disabled = false;
+    if (error) {
+      const msg = /already|registered/i.test(error.message) ? t('usernameTaken') : t('signupFailed') + ' (' + error.message + ')';
+      authMsg(msg); return;
+    }
+    if (data.session) { await startApp(); }
+    else { authMsg(t('signup') + ' ✓ — ' + t('login'), true); }
+  });
+
+  $('#btn-forgot').addEventListener('click', async () => {
+    const email = $('#login-email').value.trim();
+    if (!email) { authMsg(t('email')); return; }
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    authMsg(error ? error.message : (S.lang === 'ar' ? 'بعتنالك لينك على الإيميل' : 'Reset link sent'), !error);
+  });
+
+  async function signOut() {
+    await sb.auth.signOut();
+    S.user = null; S.profile = null; S.convs = []; S.conv = null;
+    if (S.chan) { sb.removeChannel(S.chan); S.chan = null; }
+    showAuth(t('signedOut'));
+  }
+  $('#btn-logout').addEventListener('click', signOut);
+
+  /* ---------- router ---------- */
+  function showScreen(id) {
+    $$('.screen').forEach((s) => s.classList.toggle('is-on', s.id === 's-' + id));
+    $$('.tab').forEach((b) => b.classList.toggle('is-on', b.getAttribute('data-tab') === id));
+    if (['chats', 'status', 'calls', 'settings'].indexOf(id) >= 0) $('#topbar').hidden = false;
+    else $('#topbar').hidden = true;
+  }
+  $$('.tab').forEach((b) => b.addEventListener('click', () => {
+    const tab = b.getAttribute('data-tab');
+    showScreen(tab);
+    if (tab === 'status' && F.loadStatuses) F.loadStatuses();
+    if (tab === 'calls' && F.loadCalls) F.loadCalls();
+    if (tab === 'settings' && F.renderSettingsCard) F.renderSettingsCard();
+  }));
+  $$('[data-back]').forEach((b) => b.addEventListener('click', () => {
+    if (S.conv) { S.conv = null; if (F.leaveConvChannel) F.leaveConvChannel(); if (F.loadConversations) F.loadConversations(); }
+    showScreen('chats');
+  }));
+
+  /* ---------- boot ---------- */
+  async function boot() {
+    const { data } = await sb.auth.getSession();
+    if (data && data.session) { await startApp(); }
+    else { showAuth(); }
+    sb.auth.onAuthStateChange((evt, session) => {
+      if (evt === 'SIGNED_IN' && session && !S.booted) startApp();
+      if (evt === 'SIGNED_OUT') { S.booted = false; showAuth(); }
+    });
+  }
+
+  async function startApp() {
+    const { data: u } = await sb.auth.getUser();
+    if (!u || !u.user) { showAuth(); return; }
+    S.user = u.user;
+    let prof = null;
+    for (let i = 0; i < 4 && !prof; i++) {
+      const r = await sb.from('fala_profiles').select('*').eq('id', S.user.id).maybeSingle();
+      prof = r.data;
+      if (!prof) await new Promise((res) => setTimeout(res, 500));
+    }
+    S.profile = prof || { id: S.user.id, name: S.user.email, username: S.user.email.split('@')[0], lang: 'ar' };
+    S.lang = S.profile.lang === 'en' ? 'en' : 'ar';
+    applyLang();
+    $('#splash').hidden = true; $('#auth').hidden = true; $('#shell').hidden = false;
+    S.booted = true;
+    if (F.renderSettingsCard) F.renderSettingsCard();
+    if (F.loadConversations) await F.loadConversations();
+    if (F.subscribeRealtime) F.subscribeRealtime();
+    if (F.subscribePresence) F.subscribePresence();
+    showScreen('chats');
+    heartbeat();
+    setInterval(heartbeat, 60000);
+  }
+
+  async function heartbeat() {
+    if (!S.user) return;
+    await sb.from('fala_profiles').update({ last_seen: new Date().toISOString() }).eq('id', S.user.id);
+  }
+
+  Object.assign(F, { S, sb, t, toast, openSheet, closeSheet, sheetItem, esc, el, timeShort, dayLabel, mediaUrl, prefetchMedia, paintAvatar, showScreen, initials, lastSeen, applyLang, authMsg, signOut, startApp });
+  boot();
+})();
+/* FALA AI — part 2: conversations, realtime, chat, media, voice. */
+(function () {
+  'use strict';
+  const F = window.FALA, S = F.S, sb = F.sb, t = F.t, esc = F.esc, el = F.el, $ = (s) => document.querySelector(s), $$ = (s) => Array.prototype.slice.call(document.querySelectorAll(s));
+  const uid = () => (S.user ? S.user.id : null);
+
+  /* ================= conversations ================= */
+  F.loadConversations = async function () {
+    const { data, error } = await sb.rpc('fala_conv_list');
+    if (error) { console.warn('conv_list', error); return; }
+    S.convs = data || [];
+    await F.prefetchMedia(S.convs.map((c) => c.other_avatar).filter(Boolean));
+    F.renderConversations();
+  };
+
+  function previewOf(c) {
+    if (!c.last_at) return '';
+    let body = c.last_body || '';
+    if (c.last_kind === 'image') body = '📷 ' + (S.lang === 'ar' ? 'صورة' : 'Photo');
+    else if (c.last_kind === 'video') body = '🎬 ' + (S.lang === 'ar' ? 'فيديو' : 'Video');
+    else if (c.last_kind === 'audio') body = '🎙 ' + (S.lang === 'ar' ? 'رسالة صوتية' : 'Voice message');
+    else if (c.last_kind === 'file') body = '📎 ' + (S.lang === 'ar' ? 'ملف' : 'File');
+    else if (c.last_kind === 'call') body = '📞 ' + (S.lang === 'ar' ? 'مكالمة' : 'Call');
+    if (c.last_sender === uid() && !c.last_is_ai) body = (S.lang === 'ar' ? 'أنت: ' : 'You: ') + body;
+    return body;
+  }
+
+  F.renderConversations = function () {
+    const list = $('#conv-list');
+    if (!list) return;
+    const rows = S.convs.filter((c) => (S.archived ? c.archived : !c.archived) && !c.hidden);
+    list.innerHTML = '';
+    if (!rows.length) {
+      list.appendChild(el('div', 'empty', S.archived ? (S.lang === 'ar' ? 'الأرشيف فاضي.' : 'Archive is empty.') : esc(t('noChats'))));
+      return;
+    }
+    rows.forEach((c) => {
+      const b = el('button', 'conv');
+      const name = c.kind === 'ai' ? 'FALA AI' : (c.other_name || c.title || '—');
+      const av = el('span', 'avatar');
+      if (c.kind === 'ai') av.innerHTML = '<svg class="ic" style="color:var(--gold)"><use href="#i-spark"/></svg>';
+      else F.paintAvatar(av, name, c.other_avatar);
+      const main = el('div', 'conv-main');
+      main.innerHTML =
+        '<div class="conv-top"><span class="conv-name">' + (c.pinned ? '<svg class="ic pin-mark" style="width:13px;height:13px;vertical-align:-2px;display:inline"><use href="#i-pin"/></svg> ' : '') + esc(name) +
+        '</span><span class="conv-time">' + F.timeShort(c.last_at) + '</span></div>' +
+        '<div class="conv-bottom"><span class="conv-last">' + esc(previewOf(c)) + '</span>' +
+        (c.unread ? '<span class="unread">' + (c.unread > 99 ? '99+' : c.unread) + '</span>' : '') + '</div>';
+      b.appendChild(av); b.appendChild(main);
+      b.addEventListener('click', () => F.openChat(c));
+      list.appendChild(b);
+    });
+    updateTabBadge();
+  };
+
+  function updateTabBadge() {
+    const n = S.convs.filter((c) => !c.hidden).reduce((a, c) => a + (c.unread || 0), 0);
+    const b = $('#tab-badge');
+    if (!b) return;
+    b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
+  }
+
+  $('#btn-archived').addEventListener('click', () => { S.archived = !S.archived; $('#btn-archived').textContent = S.archived ? (S.lang === 'ar' ? 'المحادثات' : 'Chats') : t('archived'); F.renderConversations(); });
+  $('#btn-open-archived').addEventListener('click', () => { S.archived = true; F.showScreen('chats'); F.renderConversations(); });
+
+  /* ================= realtime ================= */
+  F.subscribeRealtime = function () {
+    if (S.chan) sb.removeChannel(S.chan);
+    S.chan = sb.channel('fala-global')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'fala_messages' }, (p) => {
+        const m = p.new;
+        if (S.conv && S.conv.id === m.conversation_id) F.appendMessage(m, true);
+        clearTimeout(F._convTimer);
+        F._convTimer = setTimeout(() => F.loadConversations(), 400);
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'fala_messages' }, (p) => {
+        const m = p.new;
+        if (S.conv && S.conv.id === m.conversation_id) F.patchMessage(m);
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'fala_statuses' }, () => { if (S.statusOpen) F.loadStatuses(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'fala_calls' }, (p) => { if (F.onCallChange) F.onCallChange(p); })
+      .subscribe();
+  };
+
+  F.subscribePresence = function () {
+    const ch = sb.channel('fala-online', { config: { presence: { key: uid() } } });
+    ch.on('presence', { event: 'sync' }, () => {
+      const st = ch.presenceState();
+      S.online = new Set(Object.keys(st).map((k) => (st[k][0] || {}).user_id).filter(Boolean));
+      F.renderConversations();
+      if (S.conv) updateChatSub();
+    });
+    ch.subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') await ch.track({ user_id: uid(), at: Date.now() });
+    });
+    S.presence = ch;
+  };
+
+  /* ================= chat ================= */
+  F.openChat = async function (conv) {
+    S.conv = conv;
+    S.msgs = [];
+    F.showScreen('chat');
+    const name = conv.kind === 'ai' ? 'FALA AI' : (conv.other_name || conv.title || '');
+    $('#chat-title').textContent = name;
+    $('#chat-sub').textContent = '';
+    F.paintAvatar($('#chat-avatar'), name, conv.other_avatar);
+    const isAi = conv.kind === 'ai';
+    $('#btn-call').hidden = isAi; $('#btn-vcall').hidden = isAi;
+    $('#thread').innerHTML = '<div class="empty">…</div>';
+    const { data, error } = await sb.from('fala_messages').select('*')
+      .eq('conversation_id', conv.id).is('deleted_at', null)
+      .order('created_at', { ascending: true }).limit(300);
+    if (error) { $('#thread').innerHTML = '<div class="empty">' + esc(error.message) + '</div>'; return; }
+    S.msgs = data || [];
+    await F.prefetchMedia(S.msgs.map((m) => m.media_path).filter(Boolean));
+    F.renderThread();
+    await sb.rpc('fala_mark_read', { conv: conv.id });
+    const c = S.convs.find((x) => x.id === conv.id); if (c) c.unread = 0;
+    updateTabBadge(); F.renderConversations();
+    F.joinConvChannel(conv.id);
+    if (!isAi) loadPeerRead(conv.id);
+    setTimeout(() => { const th = $('#thread'); if (th) th.scrollTop = th.scrollHeight; }, 30);
+  };
+
+  async function loadPeerRead(convId) {
+    const { data } = await sb.from('fala_participants').select('user_id,last_read_at').eq('conversation_id', convId);
+    if (!data) return;
+    const peer = data.find((p) => p.user_id !== uid());
+    S.peerRead = peer ? peer.last_read_at : null;
+    F.renderThread();
+  }
+
+  F.joinConvChannel = function (convId) {
+    F.leaveConvChannel();
+    const ch = sb.channel('conv:' + convId, { config: { broadcast: { self: false }, presence: { key: uid() } } });
+    ch.on('broadcast', { event: 'typing' }, (p) => {
+      if (!p.payload || p.payload.user === uid()) return;
+      S.typing.set(convId, Date.now());
+      updateChatSub();
+      clearTimeout(S._typingTimer);
+      S._typingTimer = setTimeout(() => { S.typing.delete(convId); updateChatSub(); }, 4000);
+    });
+    ch.on('broadcast', { event: 'read' }, () => { loadPeerRead(convId); });
+    ch.on('presence', { event: 'sync' }, () => {
+      const st = ch.presenceState();
+      S.convOnline = new Set(Object.keys(st).map((k) => (st[k][0] || {}).user_id).filter(Boolean));
+      updateChatSub();
+    });
+    ch.subscribe(async (st) => { if (st === 'SUBSCRIBED') await ch.track({ user_id: uid() }); });
+    S.convChan = ch;
+  };
+  F.leaveConvChannel = function () {
+    if (S.convChan) { sb.removeChannel(S.convChan); S.convChan = null; }
+    S.convOnline = new Set(); S.typing.delete(S.conv ? S.conv.id : '');
+  };
+
+  function updateChatSub() {
+    if (!S.conv) return;
+    const sub = $('#chat-sub');
+    if (!sub) return;
+    if (S.typing.has(S.conv.id)) { sub.textContent = t('typing'); sub.className = 'typing'; return; }
+    sub.className = '';
+    if (S.conv.kind === 'ai') { sub.textContent = t('aiSub'); return; }
+    const online = S.convOnline && S.convOnline.has(S.conv.other_id);
+    sub.textContent = online ? t('online') : (t('offline') + ' ' + F.lastSeen(S.conv.other_last_seen));
+  }
+
+  F.renderThread = function () {
+    const th = $('#thread'); if (!th) return;
+    th.innerHTML = '';
+    let lastDay = '';
+    S.msgs.forEach((m) => {
+      const d = F.dayLabel(m.created_at);
+      if (d !== lastDay) { lastDay = d; th.appendChild(el('div', 'day-sep', esc(d))); }
+      th.appendChild(F.messageNode(m));
+    });
+    if (S.conv && S.conv.kind === 'ai' && !S.msgs.length) {
+      th.appendChild(el('div', 'empty', S.lang === 'ar' ? 'اسأل FALA أي حاجة: كتابة، ترجمة، تلخيص، أفكار…' : 'Ask FALA anything: writing, translation, summary, ideas…'));
+    }
+    th.scrollTop = th.scrollHeight;
+  };
+
+  F.messageNode = function (m) {
+    const mine = m.sender_id === uid();
+    const node = el('div', 'msg' + (mine ? ' mine' : '') + (m.is_ai ? ' msg-ai' : '') + (m.deleted_at ? ' deleted' : ''));
+    if (m.deleted_at) { node.textContent = t('deletedMsg'); return node; }
+    let inner = '';
+    if (m.is_ai) inner += '<span class="ai-tag"><svg class="ic"><use href="#i-spark"/></svg>FALA AI</span>';
+    if (m.reply_to) {
+      const q = S.msgs.find((x) => x.id === m.reply_to);
+      if (q) inner += '<div class="reply-quote">' + esc((q.body || '').slice(0, 80)) + '</div>';
+    }
+    if (m.kind === 'text') inner += '<div>' + esc(m.body || '').replace(/\n/g, '<br>') + '</div>';
+    else if (m.kind === 'image') inner += '<div class="media-holder" data-path="' + esc(m.media_path) + '"><div style="width:180px;height:120px;border-radius:10px;background:#1b1b1d"></div></div>' + (m.body ? '<div>' + esc(m.body) + '</div>' : '');
+    else if (m.kind === 'video') inner += '<div class="media-holder" data-path="' + esc(m.media_path) + '" data-kind="video"><div style="width:180px;height:120px;border-radius:10px;background:#1b1b1d"></div></div>' + (m.body ? '<div>' + esc(m.body) + '</div>' : '');
+    else if (m.kind === 'audio') inner += '<div class="audio-card"><svg class="ic" style="color:var(--gold)"><use href="#i-mic"/></svg><div class="media-holder" data-path="' + esc(m.media_path) + '" data-kind="audio"><span style="color:var(--txt-3);font-size:12px">' + Math.round((m.duration_ms || 0) / 1000) + 's</span></div></div>';
+    else if (m.kind === 'file') inner += '<div class="media-holder" data-path="' + esc(m.media_path) + '" data-kind="file" data-name="' + esc(m.media_name || 'file') + '"><span class="file-card"><svg class="ic"><use href="#i-file"/></svg><span><b>' + esc(m.media_name || 'file') + '</b><small>' + (m.media_size ? Math.round(m.media_size / 1024) + ' KB' : '') + '</small></span></span></div>';
+    else if (m.kind === 'call') inner += '<div>📞 ' + esc(m.body || '') + '</div>';
+    else inner += '<div>' + esc(m.body || '') + '</div>';
+    inner += '<div class="meta"><span>' + F.timeShort(m.created_at) + '</span>' + (mine && !m.is_ai ? '<svg class="ic"><use href="#' + (S.peerRead && new Date(S.peerRead) >= new Date(m.created_at) ? 'i-double' : 'i-check') + '"/></svg>' : '') + '</div>';
+    node.innerHTML = inner;
+    node.addEventListener('contextmenu', (e) => { e.preventDefault(); msgMenu(m); });
+    let pressTimer = null;
+    node.addEventListener('touchstart', () => { pressTimer = setTimeout(() => msgMenu(m), 500); }, { passive: true });
+    node.addEventListener('touchend', () => clearTimeout(pressTimer));
+    node.addEventListener('touchmove', () => clearTimeout(pressTimer));
+    return node;
+  };
+
+  function msgMenu(m) {
+    const items = [];
+    if (m.sender_id === uid() && !m.is_ai) items.push(F.sheetItem('i-trash', t('deleteMsg'), '', 'danger', () => deleteMessage(m)));
+    if (S.conv && S.conv.kind !== 'ai') items.push(F.sheetItem('i-spark', t('askFala'), '', '', () => askFalaAbout(m)));
+    if (!items.length) return;
+    F.openSheet(S.lang === 'ar' ? 'الرسالة' : 'Message', items);
+  }
+
+  async function deleteMessage(m) {
+    const { error } = await sb.from('fala_messages').update({ deleted_at: new Date().toISOString(), body: null, media_path: null }).eq('id', m.id);
+    if (error) { F.toast(error.message); return; }
+    const i = S.msgs.findIndex((x) => x.id === m.id);
+    if (i >= 0) { S.msgs[i].deleted_at = new Date().toISOString(); S.msgs[i].body = null; F.renderThread(); }
+  }
+
+  F.appendMessage = async function (m, fromRealtime) {
+    if (!S.msgs.find((x) => x.id === m.id)) S.msgs.push(m);
+    if (m.media_path) await F.prefetchMedia([m.media_path]);
+    F.renderThread();
+    hydrateMedia($('#thread'));
+    if (fromRealtime && S.conv) {
+      if (m.sender_id !== uid()) { sb.rpc('fala_mark_read', { conv: S.conv.id }); }
+      if (S.convChan) S.convChan.send({ type: 'broadcast', event: 'read', payload: { user: uid() } });
+    }
+  };
+  F.patchMessage = function (m) {
+    const i = S.msgs.findIndex((x) => x.id === m.id);
+    if (i >= 0) S.msgs[i] = m; else return;
+    F.renderThread(); hydrateMedia($('#thread'));
+  };
+
+  async function hydrateMedia(root) {
+    if (!root) return;
+    const holders = Array.prototype.slice.call(root.querySelectorAll('.media-holder[data-path]'));
+    for (const h of holders) {
+      if (h.dataset.done) continue;
+      const path = h.getAttribute('data-path'); if (!path) continue;
+      const kind = h.getAttribute('data-kind') || 'image';
+      const url = await F.mediaUrl(path);
+      if (!url) continue;
+      h.dataset.done = '1';
+      if (kind === 'image') { h.innerHTML = '<img src="' + url + '" alt="">'; }
+      else if (kind === 'video') { h.innerHTML = '<video src="' + url + '" controls playsinline preload="metadata"></video>'; }
+      else if (kind === 'audio') { h.innerHTML = '<audio src="' + url + '" controls preload="metadata"></audio>'; }
+      else if (kind === 'file') {
+        const a = document.createElement('a'); a.className = 'file-card'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
+        a.innerHTML = '<svg class="ic"><use href="#i-file"/></svg><span><b>' + esc(h.getAttribute('data-name')) + '</b><small>' + (S.lang === 'ar' ? 'اضغط للتحميل' : 'Tap to download') + '</small></span>';
+        h.innerHTML = ''; h.appendChild(a);
+      }
+    }
+  }
+  F.hydrateMedia = hydrateMedia;
+
+  /* ================= sending ================= */
+  async function insertMessage(payload) {
+    const row = Object.assign({ conversation_id: S.conv.id, sender_id: uid(), kind: 'text' }, payload);
+    const { data, error } = await sb.from('fala_messages').insert(row).select().single();
+    if (error) { F.toast(t('sendFailed') + ': ' + error.message); return null; }
+    if (!S.msgs.find((x) => x.id === data.id)) { S.msgs.push(data); F.renderThread(); }
+    hydrateMedia($('#thread'));
+    return data;
+  }
+  F.insertMessage = insertMessage;
+
+  async function sendText() {
+    const inp = $('#msg-input');
+    const body = inp.value.trim();
+    if (!body || !S.conv) return;
+    inp.value = '';
+    if (S.conv.kind === 'ai') { await sendToAi(body); return; }
+    await insertMessage({ kind: 'text', body });
+  }
+  F.sendText = sendText;
+
+  $('#btn-send').addEventListener('click', sendText);
+  $('#msg-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendText(); } });
+  let typeSent = 0;
+  $('#msg-input').addEventListener('input', () => {
+    const now = Date.now();
+    if (now - typeSent < 1400 || !S.convChan) return;
+    typeSent = now;
+    S.convChan.send({ type: 'broadcast', event: 'typing', payload: { user: uid() } });
+  });
+
+  /* ================= media upload ================= */
+  async function uploadFile(file) {
+    const name = file.name || 'file';
+    const ext = (name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const path = uid() + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    const { error } = await sb.storage.from('fala-media').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
+    if (error) { F.toast(error.message); return null; }
+    return path;
+  }
+  F.uploadFile = uploadFile;
+
+  $('#btn-attach').addEventListener('click', () => {
+    const items = [
+      F.sheetItem('i-image', S.lang === 'ar' ? 'صورة أو فيديو' : 'Photo or video', '', '', () => pickFile('image/*,video/*')),
+      F.sheetItem('i-file', S.lang === 'ar' ? 'ملف' : 'File', '', '', () => pickFile('*/*')),
+      F.sheetItem('i-mic', S.lang === 'ar' ? 'رسالة صوتية' : 'Voice message', '', '', () => startRecording())
+    ];
+    F.openSheet(S.lang === 'ar' ? 'إرفاق' : 'Attach', items);
+  });
+  function pickFile(accept) {
+    const inp = $('#file-pick');
+    inp.value = ''; inp.accept = accept;
+    inp.onchange = async () => {
+      const file = inp.files && inp.files[0];
+      if (!file || !S.conv) return;
+      F.toast(S.lang === 'ar' ? 'جاري الإرسال…' : 'Sending…');
+      const path = await uploadFile(file);
+      if (!path) return;
+      const kind = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : 'file';
+      await insertMessage({ kind, media_path: path, media_mime: file.type, media_name: file.name, media_size: file.size, body: null });
+    };
+    inp.click();
+  }
+  F.pickFile = pickFile;
+
+  /* ================= voice notes ================= */
+  function pickMime() {
+    const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+    for (const m of list) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+    return '';
+  }
+  async function startRecording() {
+    if (!navigator.mediaDevices || !window.MediaRecorder) { F.toast(S.lang === 'ar' ? 'التسجيل مش مدعوم في المتصفح ده' : 'Recording is not supported here'); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = pickMime();
+      S.rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      S.recChunks = [];
+      S.rec.on('dataavailable', (e) => { if (e.data && e.data.size) S.recChunks.push(e.data); });
+      S.rec.on('stop', async () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        const ms = Date.now() - S.recStart;
+        const blob = new Blob(S.recChunks, { type: S.rec.mimeType || 'audio/webm' });
+        $('#recording').hidden = true;
+        if (ms < 800) { F.toast(S.lang === 'ar' ? 'تسجيل قصير جدًا' : 'Recording too short'); return; }
+        const file = new File([blob], 'voice-' + Date.now() + '.webm', { type: blob.type });
+        const path = await uploadFile(file);
+        if (!path) return;
+        await insertMessage({ kind: 'audio', media_path: path, media_mime: blob.type, media_size: blob.size, duration_ms: ms, media_name: 'voice' });
+      });
+      S.rec.start();
+      S.recStart = Date.now();
+      $('#recording').hidden = false;
+      $('#rec-time').textContent = '0:00';
+      clearInterval(S.recTimer);
+      S.recTimer = setInterval(() => {
+        const s = Math.floor((Date.now() - S.recStart) / 1000);
+        $('#rec-time').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      }, 300);
+    } catch (e) { F.toast(S.lang === 'ar' ? 'محتاج إذن الميكروفون' : 'Microphone permission needed'); }
+  }
+  F.startRecording = startRecording;
+  $('#btn-record').addEventListener('click', () => { if (S.rec && S.rec.state === 'recording') return; startRecording(); });
+  $('#btn-rec-stop').addEventListener('click', () => { clearInterval(S.recTimer); if (S.rec && S.rec.state === 'recording') S.rec.stop(); });
+  $('#btn-rec-cancel').addEventListener('click', () => {
+    clearInterval(S.recTimer);
+    if (S.rec && S.rec.state === 'recording') { S.recChunks = []; S.rec.onstop = () => { S.rec.stream.getTracks().forEach((t) => t.stop()); }; S.rec.stop(); }
+    $('#recording').hidden = true;
+  });
+
+  /* ================= chat menu ================= */
+  $('#btn-chat-menu').addEventListener('click', () => {
+    if (!S.conv) return;
+    const c = S.conv;
+    const items = [
+      F.sheetItem('i-pin', c.pinned ? t('unpin') : t('pin'), '', '', () => setFlag(c, 'pinned', !c.pinned)),
+      F.sheetItem('i-archive', c.archived ? t('unarchive') : t('archive'), '', '', () => setFlag(c, 'archived', !c.archived)),
+      F.sheetItem('i-bell-off', c.muted ? t('unmuteChat') : t('muteChat'), '', '', () => setFlag(c, 'muted', !c.muted)),
+      F.sheetItem('i-spark', t('askFala'), '', '', () => askFalaSheet()),
+      F.sheetItem('i-trash', t('deleteChat'), '', 'danger', () => deleteChat(c))
+    ];
+    F.openSheet(c.kind === 'ai' ? 'FALA AI' : (c.other_name || c.title || ''), items);
+  });
+
+  async function setFlag(c, key, val) {
+    const { error } = await sb.from('fala_participants').update({ [key]: val }).eq('conversation_id', c.id).eq('user_id', uid());
+    if (error) { F.toast(error.message); return; }
+    c[key] = val;
+    await F.loadConversations();
+    if (key === 'archived' && val && S.conv) { S.conv = null; F.showScreen('chats'); }
+    F.toast(t('saved'));
+  }
+
+  async function deleteChat(c) {
+    const { error } = await sb.from('fala_participants').update({ hidden: true }).eq('conversation_id', c.id).eq('user_id', uid());
+    if (error) { F.toast(error.message); return; }
+    S.conv = null; F.showScreen('chats');
+    await F.loadConversations();
+  }
+
+  /* ================= new chat ================= */
+  $('#btn-newchat').addEventListener('click', () => {
+    const wrap = el('div');
+    wrap.innerHTML = '<label class="field"><span>' + esc(t('searchUser')) + '</span><input id="find-user" placeholder="username" autocomplete="off"></label><div id="find-results" class="panel-list"></div>';
+    F.openSheet(t('newChat'), [wrap]);
+    const inp = $('#find-user');
+    let timer = null;
+    inp.addEventListener('input', () => {
+      clearTimeout(timer);
+      const q = inp.value.trim();
+      if (q.length < 2) { $('#find-results').innerHTML = ''; return; }
+      timer = setTimeout(async () => {
+        const { data } = await sb.from('fala_profiles').select('id,username,name,avatar_path').ilike('username', '%' + q + '%').neq('id', uid()).limit(10);
+        const box = $('#find-results'); box.innerHTML = '';
+        if (!data || !data.length) { box.innerHTML = '<div class="empty">' + esc(t('notFound')) + '</div>'; return; }
+        data.forEach((p) => {
+          const row = el('button', 'conv');
+          const av = el('span', 'avatar'); F.paintAvatar(av, p.name, p.avatar_path);
+          const m = el('div', 'conv-main', '<div class="conv-top"><span class="conv-name">' + esc(p.name) + '</span></div><div class="conv-bottom"><span class="conv-last">@' + esc(p.username) + '</span></div>');
+          row.appendChild(av); row.appendChild(m);
+          row.addEventListener('click', async () => {
+            const { data: cid, error } = await sb.rpc('fala_start_direct', { other: p.id });
+            if (error) { F.toast(error.message); return; }
+            F.closeSheet();
+            await F.loadConversations();
+            const conv = S.convs.find((c) => c.id === cid);
+            if (conv) F.openChat(conv);
+          });
+          box.appendChild(row);
+        });
+      }, 250);
+    });
+    setTimeout(() => inp.focus(), 100);
+  });
+
+  /* ================= AI inside chats ================= */
+  function askFalaSheet() {
+    const items = [
+      F.sheetItem('i-spark', t('summarize'), '', '', () => runAi('لخّص آخر رسائل هذه المحادثة في نقاط قصيرة.')),
+      F.sheetItem('i-spark', t('draft'), '', '', () => runAi('اقترح ردًا قصيرًا مناسبًا على آخر رسائل هذه المحادثة.')),
+      F.sheetItem('i-spark', S.lang === 'ar' ? 'سؤال حر' : 'Ask anything', '', '', () => {
+        const wrap = el('div');
+        wrap.innerHTML = '<label class="field"><span>' + esc(t('askAi')) + '</span><input id="ai-free" placeholder="…"></label>';
+        F.openSheet('FALA AI', [wrap]);
+        const i = $('#ai-free');
+        i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const q = i.value.trim(); if (q) { F.closeSheet(); runAi(q); } } });
+        setTimeout(() => i.focus(), 80);
+      })
+    ];
+    F.openSheet(t('askFala'), items);
+  }
+  F.askFalaSheet = askFalaSheet;
+
+  function askFalaAbout(m) {
+    runAi('اشرح لي هذه الرسالة وسياقها: "' + (m.body || '').slice(0, 300) + '"');
+  }
+
+  async function runAi(prompt) {
+    if (!S.conv) return;
+    F.toast(t('aiThinking'));
+    try {
+      const { data, error } = await sb.functions.invoke(window.FALA_CONFIG.aiFunction, {
+        body: { conversation_id: S.conv.id, prompt, lang: S.lang }
+      });
+      if (error) { F.toast(t('aiError') + ' (' + (error.message || '') + ')'); return; }
+      if (!data || !data.reply) { F.toast(t('aiError')); return; }
+    } catch (e) { F.toast(t('aiError')); }
+  }
+  F.runAi = runAi;
+
+  /* ================= AI dedicated chat ================= */
+  async function openAiChat() {
+    const { data: cid, error } = await sb.rpc('fala_ai_conv');
+    if (error) { F.toast(error.message); return; }
+    await F.loadConversations();
+    let conv = S.convs.find((c) => c.id === cid);
+    if (!conv) conv = { id: cid, kind: 'ai', title: 'FALA AI' };
+    F.openChat(conv);
+  }
+  F.openAiChat = openAiChat;
+
+  async function sendToAi(text) {
+    await insertMessage({ kind: 'text', body: text });
+    F.toast(t('aiThinking'));
+    const { data, error } = await sb.functions.invoke(window.FALA_CONFIG.aiFunction, { body: { conversation_id: S.conv.id, prompt: text, lang: S.lang } });
+    if (error) F.toast(t('aiError') + ' (' + (error.message || '') + ')');
+    else if (!data || !data.reply) F.toast(t('aiError'));
+  }
+
+  /* ================= search ================= */
+  $('#btn-search').addEventListener('click', () => {
+    const w = $('#chats-searchwrap');
+    w.hidden = !w.hidden;
+    if (!w.hidden) { $('#chats-search').focus(); F.showScreen('chats'); }
+    else { $('#chats-search').value = ''; F.renderConversations(); }
+  });
+  let searchTimer = null;
+  $('#chats-search').addEventListener('input', (e) => {
+    const q = e.target.value.trim();
+    clearTimeout(searchTimer);
+    if (!q) { F.renderConversations(); return; }
+    searchTimer = setTimeout(async () => {
+      const { data } = await sb.rpc('fala_search', { p_term: q });
+      const list = $('#conv-list'); list.innerHTML = '';
+      if (!data || !data.length) { list.innerHTML = '<div class="empty">' + (S.lang === 'ar' ? 'مفيش نتائج' : 'No results') + '</div>'; return; }
+      data.forEach((r) => {
+        const row = el('button', 'conv');
+        row.innerHTML = '<span class="avatar"><svg class="ic"><use href="#i-search"/></svg></span><div class="conv-main"><div class="conv-top"><span class="conv-name">' + esc(r.other_name || '—') + '</span><span class="conv-time">' + F.timeShort(r.created_at) + '</span></div><div class="conv-bottom"><span class="conv-last">' + esc(r.body || '') + '</span></div></div>';
+        row.addEventListener('click', async () => {
+          await F.loadConversations();
+          const conv = S.convs.find((c) => c.id === r.conversation_id);
+          if (conv) { $('#chats-searchwrap').hidden = true; $('#chats-search').value = ''; F.openChat(conv); }
+        });
+        list.appendChild(row);
+      });
+    }, 300);
+  });
+
+  /* ================= settings card ================= */
+  F.renderSettingsCard = function () {
+    const card = $('#settings-card');
+    if (!card || !S.profile) return;
+    card.innerHTML = '';
+    const av = el('span', 'avatar xl');
+    av.style.width = '62px'; av.style.height = '62px';
+    F.paintAvatar(av, S.profile.name, S.profile.avatar_path);
+    const txt = el('div', 'pc-txt', '<b>' + esc(S.profile.name) + '</b><span>@' + esc(S.profile.username) + '</span><small>' + esc(S.profile.about || (S.lang === 'ar' ? 'متاح' : 'Available')) + '</small>');
+    card.appendChild(av); card.appendChild(txt);
+    card.onclick = () => openProfile();
+  };
+  F.renderSettingsCard = F.renderSettingsCard;
+
+  function openProfile() {
+    $('#prof-name').value = S.profile.name || '';
+    $('#prof-username').value = '@' + (S.profile.username || '');
+    $('#prof-about').value = S.profile.about || '';
+    F.paintAvatar($('#prof-avatar'), S.profile.name, S.profile.avatar_path);
+    F.showScreen('profile');
+  }
+  F.openProfile = openProfile;
+  $('#btn-open-profile').addEventListener('click', openProfile);
+  $('#btn-open-contacts').addEventListener('click', () => { F.showScreen('contacts'); if (F.loadContacts) F.loadContacts(); });
+  $('#btn-lang').addEventListener('click', async () => {
+    S.lang = S.lang === 'ar' ? 'en' : 'ar';
+    F.applyLang();
+    await sb.from('fala_profiles').update({ lang: S.lang }).eq('id', uid());
+    F.renderConversations(); F.renderSettingsCard();
+    if (S.conv) { $('#chat-title').textContent = S.conv.kind === 'ai' ? 'FALA AI' : (S.conv.other_name || S.conv.title || ''); }
+  });
+  $('#btn-save-profile').addEventListener('click', async () => {
+    const name = $('#prof-name').value.trim() || S.profile.name;
+    const about = $('#prof-about').value.trim();
+    const { error } = await sb.from('fala_profiles').update({ name, about }).eq('id', uid());
+    if (error) { F.toast(error.message); return; }
+    S.profile.name = name; S.profile.about = about;
+    F.toast(t('saved')); F.renderSettingsCard(); F.showScreen('settings');
+  });
+  $('#btn-avatar').addEventListener('click', () => {
+    const inp = $('#file-pick'); inp.value = ''; inp.accept = 'image/*';
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      const path = await F.uploadFile(f); if (!path) return;
+      const { error } = await sb.from('fala_profiles').update({ avatar_path: path }).eq('id', uid());
+      if (error) { F.toast(error.message); return; }
+      S.profile.avatar_path = path; S.media.delete(path);
+      F.paintAvatar($('#prof-avatar'), S.profile.name, path);
+      F.renderSettingsCard(); F.toast(t('saved'));
+    };
+    inp.click();
+  });
+  $('#btn-about').addEventListener('click', () => {
+    const d = el('div');
+    d.innerHTML = '<p style="color:var(--txt-2);font-size:13.5px;line-height:1.7">' +
+      (S.lang === 'ar'
+        ? 'FALA AI — تطبيق مراسلة فوري. الرسائل تُخزَّن في قاعدة بيانات خاصة بحسابك، والوسائط في تخزين خاص بروابط موقّعة مؤقتة. المحادثات مشفّرة أثناء النقل (TLS) لكنها مش تشفير طرفي.'
+        : 'FALA AI — an instant messaging app. Messages are stored in your account database and media in private storage with short-lived signed links. Traffic is TLS-encrypted; this is not end-to-end encryption.') +
+      '<br><br>v' + window.FALA_CONFIG.version + '</p>';
+    F.openSheet(t('aboutApp'), [d]);
+  });
+  $('#btn-menu').addEventListener('click', () => {
+    F.openSheet('FALA AI', [
+      F.sheetItem('i-spark', 'FALA AI', S.lang === 'ar' ? 'افتح المساعد' : 'Open the assistant', '', openAiChat),
+      F.sheetItem('i-user', t('profile'), '', '', openProfile),
+      F.sheetItem('i-users', t('contacts'), '', '', () => { F.showScreen('contacts'); if (F.loadContacts) F.loadContacts(); }),
+      F.sheetItem('i-archive', t('archived'), '', '', () => { S.archived = true; F.showScreen('chats'); F.renderConversations(); }),
+      F.sheetItem('i-logout', t('logout'), '', 'danger', () => F.signOut())
+    ]);
+  });
+})();
+/* FALA AI — part 3: status, contacts, calls (WebRTC), AI screen. */
+(function () {
+  'use strict';
+  const F = window.FALA, S = F.S, sb = F.sb, t = F.t, esc = F.esc, el = F.el, $ = (s) => document.querySelector(s);
+  const uid = () => (S.user ? S.user.id : null);
+
+  /* ================= STATUS ================= */
+  F.loadStatuses = async function () {
+    S.statusOpen = true;
+    const { data, error } = await sb.from('fala_statuses').select('*')
+      .gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(100);
+    const uids = Array.from(new Set((data || []).map((x) => x.user_id)));
+    let profs = [];
+    if (uids.length) { const pr = await sb.from('fala_profiles').select('id,name,username,avatar_path').in('id', uids); profs = pr.data || []; }
+    const profMap = new Map(profs.map((x) => [x.id, x]));
+    const list = $('#status-list');
+    if (!list) return;
+    list.innerHTML = '';
+    const mine = el('button', 'status-row');
+    const ring = el('span', 'ring add'); ring.innerHTML = '<svg class="ic"><use href="#i-plus"/></svg>';
+    mine.appendChild(ring);
+    mine.appendChild(el('div', 'conv-main', '<div class="conv-top"><span class="conv-name">' + esc(t('myStatus')) + '</span></div><div class="conv-bottom"><span class="conv-last">' + esc(t('addStatus')) + '</span></div>'));
+    mine.addEventListener('click', statusComposer);
+    list.appendChild(mine);
+    if (error) { list.appendChild(el('div', 'empty', esc(error.message))); return; }
+    const byUser = new Map();
+    (data || []).forEach((s) => {
+      if (!byUser.has(s.user_id)) byUser.set(s.user_id, []);
+      byUser.get(s.user_id).push(s);
+    });
+    await F.prefetchMedia((data || []).map((s) => s.media_path).filter(Boolean));
+    if (!byUser.size) list.appendChild(el('div', 'empty', esc(t('noStatus'))));
+    byUser.forEach((arr, userId) => {
+      const p = profMap.get(userId) || { name: '—' };
+      const row = el('button', 'status-row');
+      const ring = el('span', 'ring' + (userId === uid() ? ' seen' : ''));
+      const av = el('span', 'avatar'); F.paintAvatar(av, p.name, p.avatar_path); ring.appendChild(av);
+      row.appendChild(ring);
+      row.appendChild(el('div', 'conv-main', '<div class="conv-top"><span class="conv-name">' + esc(userId === uid() ? t('myStatus') : p.name) + '</span><span class="conv-time">' + F.timeShort(arr[arr.length - 1].created_at) + '</span></div><div class="conv-bottom"><span class="conv-last">' + arr.length + ' ' + (S.lang === 'ar' ? 'حالة' : 'updates') + '</span></div>'));
+      row.addEventListener('click', () => openStatusViewer(arr, p));
+      list.appendChild(row);
+    });
+  };
+
+  function statusComposer() {
+    const wrap = el('div');
+    wrap.innerHTML =
+      '<label class="field"><span>' + esc(t('statusHint')) + '</span><textarea id="st-text" rows="3" maxlength="200"></textarea></label>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap" id="st-bgs"></div>' +
+      '<div class="btn-row" style="display:flex;gap:8px;margin-top:8px">' +
+      '<button class="btn-gold" id="st-publish" style="flex:1">' + esc(t('publish')) + '</button>' +
+      '<button class="link-btn" id="st-photo">' + esc(t('photoStatus')) + '</button>' +
+      '<button class="link-btn" id="st-video">' + esc(t('videoStatus')) + '</button></div>';
+    F.openSheet(t('addStatus'), [wrap]);
+    let bg = '#171310';
+    const colors = ['#171310', '#3a1d1d', '#1d2a3a', '#1d3a26', '#2f1d3a', '#3a331d'];
+    const box = $('#st-bgs');
+    colors.forEach((c) => {
+      const b = el('button');
+      b.style.cssText = 'width:34px;height:34px;border-radius:50%;border:2px solid ' + (c === bg ? 'var(--gold)' : 'transparent') + ';background:' + c;
+      b.onclick = () => { bg = c; Array.from(box.children).forEach((x) => x.style.borderColor = 'transparent'); b.style.borderColor = 'var(--gold)'; };
+      box.appendChild(b);
+    });
+    $('#st-publish').addEventListener('click', async () => {
+      const body = $('#st-text').value.trim();
+      if (!body) { F.toast(t('statusHint')); return; }
+      await publishStatus({ kind: 'text', body, bg });
+    });
+    $('#st-photo').addEventListener('click', () => pickStatusMedia('image/*', 'image'));
+    $('#st-video').addEventListener('click', () => pickStatusMedia('video/*', 'video'));
+  }
+
+  function pickStatusMedia(accept, kind) {
+    const inp = $('#file-pick'); inp.value = ''; inp.accept = accept;
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      const path = await F.uploadFile(f); if (!path) return;
+      await publishStatus({ kind, media_path: path, media_mime: f.type, body: $('#st-text') ? $('#st-text').value.trim() : null });
+    };
+    inp.click();
+  }
+
+  async function publishStatus(row) {
+    const { error } = await sb.from('fala_statuses').insert(Object.assign({ user_id: uid() }, row));
+    if (error) { F.toast(error.message); return; }
+    F.closeSheet(); F.toast(t('saved'));
+    F.loadStatuses();
+  }
+
+  let svState = null;
+  async function openStatusViewer(arr, profile) {
+    svState = { arr, i: 0, profile };
+    $('#status-viewer').hidden = false;
+    F.paintAvatar($('#sv-avatar'), profile.name, profile.avatar_path);
+    $('#sv-name').textContent = profile.name || '';
+    await showStatusAt(0);
+  }
+  async function showStatusAt(i) {
+    if (!svState) return;
+    const st = svState.arr[i];
+    if (!st) { closeStatusViewer(); return; }
+    svState.i = i;
+    const bars = $('#sv-bars'); bars.innerHTML = '';
+    svState.arr.forEach((_, k) => { const b = el('i'); b.innerHTML = '<b style="width:' + (k < i ? 100 : 0) + '%"></b>'; bars.appendChild(b); });
+    $('#sv-time').textContent = F.timeShort(st.created_at);
+    const body = $('#sv-body');
+    body.style.background = st.bg || '#000';
+    body.innerHTML = '';
+    if (st.kind === 'text') body.appendChild(el('div', 'sv-text', esc(st.body || '')));
+    else {
+      const url = await F.mediaUrl(st.media_path);
+      if (url && st.kind === 'image') { const img = el('img'); img.src = url; body.appendChild(img); }
+      else if (url) { const v = el('video'); v.src = url; v.autoplay = true; v.controls = true; v.playsInline = true; body.appendChild(v); }
+      if (st.body) body.appendChild(el('div', 'sv-text', esc(st.body)));
+    }
+    if (st.user_id !== uid()) sb.from('fala_status_views').upsert({ status_id: st.id, viewer_id: uid() }).then(() => {});
+    const bar = $('#sv-bars').children[i];
+    if (bar) { const inner = bar.querySelector('b'); inner.style.transition = 'width 5s linear'; requestAnimationFrame(() => { inner.style.width = '100%'; }); }
+    clearTimeout(svState.timer);
+    svState.timer = setTimeout(() => showStatusAt(i + 1), 5000);
+  }
+  function closeStatusViewer() {
+    if (svState) clearTimeout(svState.timer);
+    svState = null; $('#status-viewer').hidden = true;
+  }
+  $('#sv-close').addEventListener('click', closeStatusViewer);
+  $('#sv-prev').addEventListener('click', () => { if (svState && svState.i > 0) showStatusAt(svState.i - 1); });
+  $('#sv-next').addEventListener('click', () => { if (svState) showStatusAt(svState.i + 1); });
+  $('#btn-new-status').addEventListener('click', statusComposer);
+
+  /* ================= CONTACTS ================= */
+  F.loadContacts = async function () {
+    const { data, error } = await sb.from('fala_contacts').select('contact_id, nickname').eq('owner_id', uid());
+    const cids = (data || []).map((c) => c.contact_id);
+    let profs = [];
+    if (cids.length) { const pr = await sb.from('fala_profiles').select('id,name,username,avatar_path,last_seen').in('id', cids); profs = pr.data || []; }
+    const profMap = new Map(profs.map((x) => [x.id, x]));
+    const list = $('#contacts-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (error) { list.innerHTML = '<div class="empty">' + esc(error.message) + '</div>'; return; }
+    S.contacts = (data || []).map((c) => ({ contact_id: c.contact_id, nickname: c.nickname, profile: profMap.get(c.contact_id) || {} }));
+    if (!S.contacts.length) { list.appendChild(el('div', 'empty', esc(t('noContacts')))); return; }
+    await F.prefetchMedia(S.contacts.map((c) => c.profile && c.profile.avatar_path).filter(Boolean));
+    S.contacts.forEach((c) => {
+      const p = c.profile || {};
+      const row = el('button', 'conv');
+      const av = el('span', 'avatar'); F.paintAvatar(av, p.name, p.avatar_path);
+      row.appendChild(av);
+      row.appendChild(el('div', 'conv-main', '<div class="conv-top"><span class="conv-name">' + esc(c.nickname || p.name || '—') + '</span></div><div class="conv-bottom"><span class="conv-last">@' + esc(p.username || '') + ' · ' + esc(F.lastSeen(p.last_seen)) + '</span></div>'));
+      row.addEventListener('click', async () => {
+        const { data: cid, error: e2 } = await sb.rpc('fala_start_direct', { other: p.id });
+        if (e2) { F.toast(e2.message); return; }
+        await F.loadConversations();
+        const conv = S.convs.find((x) => x.id === cid);
+        if (conv) F.openChat(conv);
+      });
+      list.appendChild(row);
+    });
+  };
+
+  $('#btn-add-contact').addEventListener('click', () => {
+    const wrap = el('div');
+    wrap.innerHTML = '<label class="field"><span>' + esc(t('searchUser')) + '</span><input id="add-user" placeholder="username" autocomplete="off"></label><div id="add-results"></div>';
+    F.openSheet(t('addContact'), [wrap]);
+    const inp = $('#add-user');
+    let timer = null;
+    inp.addEventListener('input', () => {
+      clearTimeout(timer);
+      const q = inp.value.trim();
+      if (q.length < 2) { $('#add-results').innerHTML = ''; return; }
+      timer = setTimeout(async () => {
+        const { data } = await sb.from('fala_profiles').select('id,username,name,avatar_path').ilike('username', '%' + q + '%').neq('id', uid()).limit(10);
+        const box = $('#add-results'); box.innerHTML = '';
+        if (!data || !data.length) { box.innerHTML = '<div class="empty">' + esc(t('notFound')) + '</div>'; return; }
+        data.forEach((p) => {
+          const b = F.sheetItem('i-plus', p.name, '@' + p.username, '', async () => {
+            const { error } = await sb.from('fala_contacts').upsert({ owner_id: uid(), contact_id: p.id });
+            if (error) { F.toast(error.message); return; }
+            F.toast(t('saved')); F.loadContacts();
+          });
+          box.appendChild(b);
+        });
+      }, 250);
+    });
+    setTimeout(() => inp.focus(), 100);
+  });
+
+  /* ================= CALLS (WebRTC, no TURN) ================= */
+  const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+
+  F.loadCalls = async function () {
+    const { data, error } = await sb.from('fala_calls').select('*').or('caller_id.eq.' + uid() + ',callee_id.eq.' + uid()).order('created_at', { ascending: false }).limit(50);
+    const list = $('#calls-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (error) { list.innerHTML = '<div class="empty">' + esc(error.message) + '</div>'; return; }
+    if (!data || !data.length) { list.appendChild(el('div', 'empty', esc(t('noCalls')))); return; }
+    const ids = Array.from(new Set(data.map((c) => (c.caller_id === uid() ? c.callee_id : c.caller_id)).filter(Boolean)));
+    let profs = [];
+    if (ids.length) { const r = await sb.from('fala_profiles').select('id,name,avatar_path').in('id', ids); profs = r.data || []; }
+    const byId = new Map(profs.map((p) => [p.id, p]));
+    await F.prefetchMedia(profs.map((p) => p.avatar_path).filter(Boolean));
+    data.forEach((c) => {
+      const outgoing = c.caller_id === uid();
+      const peer = byId.get(outgoing ? c.callee_id : c.caller_id) || { name: '—' };
+      const row = el('button', 'conv');
+      const av = el('span', 'avatar'); F.paintAvatar(av, peer.name, peer.avatar_path);
+      row.appendChild(av);
+      const statusTxt = c.status === 'ended' ? (c.duration_s ? c.duration_s + 's' : t('callEnded'))
+        : c.status === 'missed' ? t('missed') : c.status === 'declined' ? (S.lang === 'ar' ? 'مرفوضة' : 'Declined') : c.status;
+      row.appendChild(el('div', 'conv-main',
+        '<div class="conv-top"><span class="conv-name">' + esc(peer.name) + '</span><span class="conv-time">' + F.timeShort(c.created_at) + '</span></div>' +
+        '<div class="conv-bottom"><span class="conv-last">' + (outgoing ? '↗ ' : '↙ ') + esc(statusTxt) + '</span></div>'));
+      row.addEventListener('click', () => {
+        const conv = S.convs.find((x) => x.id === c.conversation_id);
+        if (conv) { F.openChat(conv); startCall(c.kind); }
+      });
+      list.appendChild(row);
+    });
+  };
+
+  let callChannel = null, pc = null, localStream = null, currentCall = null, callTimer = null;
+
+  function callUi(show) { $('#call-overlay').hidden = !show; }
+
+  async function startCall(kind) {
+    if (!S.conv || S.conv.kind === 'ai') { F.toast(S.lang === 'ar' ? 'المكالمات للمحادثات الفردية فقط' : 'Calls are for direct chats only'); return; }
+    if (!S.conv.other_id) { F.toast(S.lang === 'ar' ? 'محتاج حساب تاني' : 'Needs another account'); return; }
+    const { data, error } = await sb.from('fala_calls').insert({
+      conversation_id: S.conv.id, caller_id: uid(), callee_id: S.conv.other_id, kind, status: 'ringing'
+    }).select().single();
+    if (error) { F.toast(error.message); return; }
+    currentCall = data;
+    await setupCall(data, true);
+  }
+  F.startCall = startCall;
+
+  async function setupCall(call, isCaller) {
+    currentCall = call;
+    $('#call-name').textContent = (S.conv && (S.conv.other_name || S.conv.title)) || '';
+    F.paintAvatar($('#call-avatar'), (S.conv && S.conv.other_name) || '', S.conv && S.conv.other_avatar);
+    $('#call-status').textContent = isCaller ? t('calling') : t('incoming');
+    callUi(true);
+    $('#call-remote').hidden = true;
+    $('#call-local').hidden = true;
+    if (callChannel) { sb.removeChannel(callChannel); callChannel = null; }
+    callChannel = sb.channel('call:' + call.id, { config: { broadcast: { self: false }, presence: { key: uid() } } });
+    callChannel.on('broadcast', { event: 'offer' }, async (p) => {
+      if (isCaller) return;
+      await ensurePc(false);
+      await pc.setRemoteDescription(new RTCSessionDescription(p.payload.sdp));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      callChannel.send({ type: 'broadcast', event: 'answer', payload: { sdp: pc.localDescription } });
+      $('#call-status').textContent = t('inCall');
+      markAnswered();
+    });
+    callChannel.on('broadcast', { event: 'answer' }, async (p) => {
+      if (!pc || pc.signalingState === 'stable') return;
+      await pc.setRemoteDescription(new RTCSessionDescription(p.payload.sdp));
+      $('#call-status').textContent = t('inCall');
+      markAnswered();
+    });
+    callChannel.on('broadcast', { event: 'ice' }, async (p) => {
+      if (pc && p.payload && p.payload.candidate) { try { await pc.addIceCandidate(new RTCIceCandidate(p.payload.candidate)); } catch (e) {} }
+    });
+    callChannel.on('broadcast', { event: 'end' }, () => endCall(false));
+    callChannel.on('presence', { event: 'sync' }, async () => {
+      const st = callChannel.presenceState();
+      const users = Object.keys(st).map((k) => (st[k][0] || {}).user_id).filter(Boolean);
+      const peerHere = users.some((u) => u !== uid());
+      if (peerHere && isCaller && pc && pc.signalingState === 'stable' && !pc.currentRemoteDescription) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        callChannel.send({ type: 'broadcast', event: 'offer', payload: { sdp: pc.localDescription } });
+      }
+    });
+    callChannel.subscribe(async (status) => { if (status === 'SUBSCRIBED') await callChannel.track({ user_id: uid() }); });
+    await ensurePc(isCaller);
+  }
+
+  async function ensurePc(isCaller) {
+    if (pc) return pc;
+    pc = new RTCPeerConnection(ICE);
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: currentCall && currentCall.kind === 'video' });
+      localStream.getTracks().forEach((tr) => pc.addTrack(tr, localStream));
+      if (currentCall && currentCall.kind === 'video') {
+        const lv = $('#call-local'); lv.srcObject = localStream; lv.hidden = false;
+      }
+    } catch (e) { F.toast(S.lang === 'ar' ? 'محتاج إذن الميكروفون/الكاميرا' : 'Mic/camera permission needed'); }
+    pc.onicecandidate = (e) => { if (e.candidate && callChannel) callChannel.send({ type: 'broadcast', event: 'ice', payload: { candidate: e.candidate } }); };
+    pc.ontrack = (e) => {
+      const rv = $('#call-remote');
+      rv.srcObject = e.streams[0]; rv.hidden = false; rv.play().catch(() => {});
+    };
+    return pc;
+  }
+
+  function markAnswered() {
+    if (!currentCall) return;
+    const started = Date.now();
+    clearInterval(callTimer);
+    callTimer = setInterval(() => {
+      const s = Math.floor((Date.now() - started) / 1000);
+      $('#call-status').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    }, 500);
+    sb.from('fala_calls').update({ status: 'accepted', answered_at: new Date().toISOString() }).eq('id', currentCall.id).then(() => {});
+  }
+
+  function endCall(notify) {
+    if (notify !== false && callChannel) callChannel.send({ type: 'broadcast', event: 'end', payload: {} });
+    clearInterval(callTimer);
+    if (pc) { try { pc.close(); } catch (e) {} pc = null; }
+    if (localStream) { localStream.getTracks().forEach((tr) => tr.stop()); localStream = null; }
+    if (callChannel) { sb.removeChannel(callChannel); callChannel = null; }
+    if (currentCall) {
+      const dur = currentCall.answered_at ? Math.round((Date.now() - new Date(currentCall.answered_at).getTime()) / 1000) : null;
+      sb.from('fala_calls').update({ status: 'ended', ended_at: new Date().toISOString(), duration_s: dur }).eq('id', currentCall.id).then(() => {});
+      currentCall = null;
+    }
+    callUi(false);
+    if (S.conv) F.loadConversations();
+  }
+  F.endCall = endCall;
+
+  $('#btn-call').addEventListener('click', () => startCall('audio'));
+  $('#btn-vcall').addEventListener('click', () => startCall('video'));
+  $('#call-end').addEventListener('click', () => endCall(true));
+  $('#call-mute').addEventListener('click', (e) => {
+    if (!localStream) return;
+    const tr = localStream.getAudioTracks()[0]; if (!tr) return;
+    tr.enabled = !tr.enabled;
+    e.currentTarget.classList.toggle('on', !tr.enabled);
+  });
+  $('#call-speaker').addEventListener('click', (e) => { e.currentTarget.classList.toggle('on'); });
+
+  F.onCallChange = function (p) {
+    const c = p.new;
+    if (!c || !c.id) return;
+    if (p.eventType === 'INSERT' && c.callee_id === uid() && c.status === 'ringing' && !currentCall) {
+      const conv = S.convs.find((x) => x.id === c.conversation_id);
+      if (conv) S.conv = conv;
+      currentCall = c;
+      $('#call-name').textContent = (conv && (conv.other_name || conv.title)) || '';
+      F.paintAvatar($('#call-avatar'), (conv && conv.other_name) || '', conv && conv.other_avatar);
+      $('#call-status').textContent = t('incoming');
+      $('#call-actions').hidden = true;
+      $('#call-incoming').hidden = false;
+      callUi(true);
+    }
+  };
+
+  $('#inc-decline').addEventListener('click', async () => {
+    if (currentCall) await sb.from('fala_calls').update({ status: 'declined' }).eq('id', currentCall.id);
+    currentCall = null;
+    $('#call-incoming').hidden = true; $('#call-actions').hidden = false;
+    callUi(false);
+  });
+
+  $('#inc-accept').addEventListener('click', async () => {
+    if (!currentCall) return;
+    const c = currentCall;
+    $('#call-incoming').hidden = true; $('#call-actions').hidden = false;
+    await setupCall(c, false);
+    sb.from('fala_calls').update({ status: 'accepted', answered_at: new Date().toISOString() }).eq('id', c.id).then(() => {});
+    $('#call-status').textContent = t('inCall');
+  });
+
+  /* AI screen (fallback view) */
+  $('#btn-ai-send').addEventListener('click', () => {
+    const v = $('#ai-input').value.trim();
+    if (!v) return;
+    $('#ai-input').value = '';
+    F.openAiChat();
+  });
+  $('#btn-ai-clear').addEventListener('click', () => { if (S.conv) F.openChat(S.conv); });
+})();
