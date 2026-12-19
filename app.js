@@ -269,6 +269,12 @@
   }
 
   async function startApp() {
+    if (S.booted || S.booting) return;
+    S.booting = true;
+    try { await startAppInner(); } finally { S.booting = false; }
+  }
+
+  async function startAppInner() {
     const { data: u } = await sb.auth.getUser();
     if (!u || !u.user) { showAuth(); return; }
     S.user = u.user;
@@ -373,7 +379,10 @@
         const m = p.new;
         if (S.conv && S.conv.id === m.conversation_id) F.appendMessage(m, true);
         clearTimeout(F._convTimer);
-        F._convTimer = setTimeout(() => F.loadConversations(), 400);
+        F._convTimer = setTimeout(async () => {
+          if (S.conv) { await sb.rpc('fala_mark_read', { conv: S.conv.id }); }
+          F.loadConversations();
+        }, 500);
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'fala_messages' }, (p) => {
         const m = p.new;
