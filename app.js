@@ -296,6 +296,7 @@
     showScreen('chats');
     heartbeat();
     setInterval(heartbeat, 60000);
+    if (F.pollIncomingCalls) F.pollIncomingCalls();
   }
 
   async function heartbeat() {
@@ -1239,6 +1240,21 @@
     e.currentTarget.classList.toggle('on', !tr.enabled);
   });
   $('#call-speaker').addEventListener('click', (e) => { e.currentTarget.classList.toggle('on'); });
+
+  // Incoming-call safety net: realtime can miss events on some networks, so poll while the app is open.
+  F.pollIncomingCalls = function () {
+    if (F._callPoll) clearInterval(F._callPoll);
+    F._callPoll = setInterval(async () => {
+      if (!S.user) return;
+      if (currentCall) return;
+      if (!$('#call-overlay').hidden) return;
+      const { data } = await sb.from('fala_calls').select('*')
+        .eq('callee_id', uid()).eq('status', 'ringing')
+        .gte('created_at', new Date(Date.now() - 60000).toISOString())
+        .order('created_at', { ascending: false }).limit(1);
+      if (data && data[0]) F.onCallChange({ eventType: 'INSERT', new: data[0] });
+    }, 6000);
+  };
 
   F.onCallChange = function (p) {
     const c = p.new;
