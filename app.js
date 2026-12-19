@@ -2,8 +2,15 @@
 (function () {
   'use strict';
   const CFG = window.FALA_CONFIG;
+  function safeStorage() {
+    try { localStorage.setItem('__fala_t', '1'); localStorage.removeItem('__fala_t'); return localStorage; }
+    catch (e) {
+      const m = new Map();
+      return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+    }
+  }
   const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: safeStorage() }
   });
   const F = window.FALA = window.FALA || {};
   const $ = (s, r) => (r || document).querySelector(s);
@@ -271,7 +278,10 @@
     if (data && data.session) { await startApp(); return; }
     // No account needed: create an anonymous device session automatically.
     const { error } = await sb.auth.signInAnonymously();
-    if (error) { showAuth(); return; }
+    if (error) {
+      showAuth((S.lang === 'ar' ? 'مش قادر أبدأ جلسة الجهاز: ' : 'Could not start the device session: ') + (error.message || '') + (S.lang === 'ar' ? ' — اضغط تحديث الصفحة.' : ' — reload the page.'));
+      return;
+    }
     await startApp();
     sb.auth.onAuthStateChange((evt, session) => {
       if (evt === 'SIGNED_IN' && session && !S.booted) startApp();
@@ -800,6 +810,7 @@
   }
   F.openNewChat = openNewChat;
   $('#btn-newchat').addEventListener('click', openNewChat);
+  var _nt = document.getElementById('btn-newchat-top'); if (_nt) _nt.addEventListener('click', openNewChat);
 
   async function startByCode(code) {
     const c = String(code || '').trim();

@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="app.css?v=14">
+<link rel="stylesheet" href="app.css?v=15">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -112,7 +112,10 @@
         </div>
         <div class="list-head">
           <span data-i18n="chats">المحادثات</span>
-          <button class="link-btn sm" id="btn-archived" data-i18n="archived">الأرشيف</button>
+          <span style="display:flex;gap:6px;align-items:center">
+            <button class="link-btn sm" id="btn-newchat-top" style="color:var(--gold)">+ <span data-i18n="newChat">محادثة جديدة</span></button>
+            <button class="link-btn sm" id="btn-archived" data-i18n="archived">الأرشيف</button>
+          </span>
         </div>
         <div class="conv-list" id="conv-list"></div>
         <button class="fab" id="btn-newchat" aria-label="محادثة جديدة"><svg class="ic"><use href="#i-plus"/></svg></button>
@@ -257,7 +260,7 @@
 
 <input type="file" id="file-pick" hidden>
 <script src="vendor/supabase.js"></script>
-<script src="config.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
