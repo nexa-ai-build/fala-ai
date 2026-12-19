@@ -754,7 +754,7 @@
       const q = inp.value.trim();
       if (q.length < 2) { $('#find-results').innerHTML = ''; return; }
       timer = setTimeout(async () => {
-        const { data } = await sb.from('fala_profiles').select('id,username,name,avatar_path').ilike('username', '%' + q + '%').neq('id', uid()).limit(10);
+        const { data } = await sb.rpc('fala_search_users', { p_q: q });
         const box = $('#find-results'); box.innerHTML = '';
         if (!data || !data.length) { box.innerHTML = '<div class="empty">' + esc(t('notFound')) + '</div>'; return; }
         data.forEach((p) => {
@@ -998,7 +998,7 @@
       .gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(100);
     const uids = Array.from(new Set((data || []).map((x) => x.user_id)));
     let profs = [];
-    if (uids.length) { const pr = await sb.from('fala_profiles').select('id,name,username,avatar_path').in('id', uids); profs = pr.data || []; }
+    if (uids.length) { const pr = await sb.rpc('fala_public_profiles', { p_ids: uids }); profs = pr.data || []; }
     const profMap = new Map(profs.map((x) => [x.id, x]));
     const list = $('#status-list');
     if (!list) return;
@@ -1120,7 +1120,7 @@
     const { data, error } = await sb.from('fala_contacts').select('contact_id, nickname').eq('owner_id', uid());
     const cids = (data || []).map((c) => c.contact_id);
     let profs = [];
-    if (cids.length) { const pr = await sb.from('fala_profiles').select('id,name,username,avatar_path,last_seen').in('id', cids); profs = pr.data || []; }
+    if (cids.length) { const pr = await sb.rpc('fala_public_profiles', { p_ids: cids }); profs = pr.data || []; }
     const profMap = new Map(profs.map((x) => [x.id, x]));
     const list = $('#contacts-list');
     if (!list) return;
@@ -1157,7 +1157,7 @@
       const q = inp.value.trim();
       if (q.length < 2) { $('#add-results').innerHTML = ''; return; }
       timer = setTimeout(async () => {
-        const { data } = await sb.from('fala_profiles').select('id,username,name,avatar_path').ilike('username', '%' + q + '%').neq('id', uid()).limit(10);
+        const { data } = await sb.rpc('fala_search_users', { p_q: q });
         const box = $('#add-results'); box.innerHTML = '';
         if (!data || !data.length) { box.innerHTML = '<div class="empty">' + esc(t('notFound')) + '</div>'; return; }
         data.forEach((p) => {
@@ -1185,7 +1185,7 @@
     if (!data || !data.length) { list.appendChild(el('div', 'empty', esc(t('noCalls')))); return; }
     const ids = Array.from(new Set(data.map((c) => (c.caller_id === uid() ? c.callee_id : c.caller_id)).filter(Boolean)));
     let profs = [];
-    if (ids.length) { const r = await sb.from('fala_profiles').select('id,name,avatar_path').in('id', ids); profs = r.data || []; }
+    if (ids.length) { const r = await sb.rpc('fala_public_profiles', { p_ids: ids }); profs = r.data || []; }
     const byId = new Map(profs.map((p) => [p.id, p]));
     await F.prefetchMedia(profs.map((p) => p.avatar_path).filter(Boolean));
     data.forEach((c) => {
