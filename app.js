@@ -351,7 +351,8 @@
     const rows = S.convs.filter((c) => (S.archived ? c.archived : !c.archived) && !c.hidden);
     list.innerHTML = '';
     if (!rows.length) {
-      list.appendChild(el('div', 'empty', S.archived ? (S.lang === 'ar' ? 'الأرشيف فاضي.' : 'Archive is empty.') : esc(t('noChats'))));
+      if (S.archived) { list.appendChild(el('div', 'empty', S.lang === 'ar' ? 'الأرشيف فاضي.' : 'Archive is empty.')); return; }
+      list.appendChild(onboardCard());
       return;
     }
     rows.forEach((c) => {
@@ -738,7 +739,28 @@
   }
 
   /* ================= new chat ================= */
-  $('#btn-newchat').addEventListener('click', () => {
+  function onboardCard() {
+    const box = el('div', 'onboard');
+    const code = (S.profile && S.profile.device_code) || '—';
+    box.innerHTML =
+      '<div class="onboard-ic"><svg class="ic"><use href="#i-chat"/></svg></div>' +
+      '<b>' + (S.lang === 'ar' ? 'ابدأ أول محادثة' : 'Start your first chat') + '</b>' +
+      '<p>' + (S.lang === 'ar' ? 'لسه مفيش محادثات على الجهاز ده. كودك انت:' : 'No chats on this device yet. Your code is:') + '</p>' +
+      '<div class="code-row"><input id="onb-code" readonly value="' + esc(code) + '"><button class="link-btn sm" id="onb-copy" type="button">' + esc(t('copy')) + '</button></div>' +
+      '<p class="hint">' + (S.lang === 'ar'
+        ? 'شارك الكود ده مع اللي عايز تكلمه، أو خُد كوده وأضفه من هنا.'
+        : 'Share this code with whoever you want to talk to, or add their code here.') + '</p>' +
+      '<button class="btn-gold" id="onb-add">' + (S.lang === 'ar' ? 'أضف جهاز بكوده' : 'Add a device by code') + '</button>' +
+      '<button class="link-btn" id="onb-join">' + (S.lang === 'ar' ? 'دخول بكود دعوة' : 'Join with an invite code') + '</button>';
+    setTimeout(() => {
+      const c = box.querySelector('#onb-copy'); if (c) c.addEventListener('click', () => copyText(code));
+      const a = box.querySelector('#onb-add'); if (a) a.addEventListener('click', openNewChat);
+      const j = box.querySelector('#onb-join'); if (j) j.addEventListener('click', openJoinInvite);
+    }, 0);
+    return box;
+  }
+
+  function openNewChat() {
     const wrap = el('div');
     wrap.innerHTML = '<label class="field"><span>' + esc(t('addByCode')) + '</span><input id="find-code" placeholder="' + esc(t('codeHint')) + '" autocomplete="off" style="text-transform:uppercase"></label>' +
       '<button class="btn-gold" id="find-code-go">' + esc(t('startChat')) + '</button>' +
@@ -775,7 +797,9 @@
       }, 250);
     });
     setTimeout(() => $('#find-code').focus(), 100);
-  });
+  }
+  F.openNewChat = openNewChat;
+  $('#btn-newchat').addEventListener('click', openNewChat);
 
   async function startByCode(code) {
     const c = String(code || '').trim();
@@ -802,7 +826,7 @@
   $('#btn-copy-code').addEventListener('click', () => copyText(S.profile.device_code || ''));
   $('#btn-my-code').addEventListener('click', () => copyText(S.profile.device_code || ''));
 
-  $('#btn-join-invite').addEventListener('click', () => {
+  function openJoinInvite() {
     const wrap = el('div');
     wrap.innerHTML = '<label class="field"><span>' + esc(t('inviteCode')) + '</span><input id="inv-code" placeholder="XXXXXXXX" autocomplete="off" style="text-transform:uppercase"></label>' +
       '<button class="btn-gold" id="inv-go">' + esc(t('join')) + '</button>';
@@ -817,7 +841,9 @@
       const conv = S.convs.find((c) => c.id === cid);
       if (conv) F.openChat(conv); else F.toast(t('saved'));
     });
-  });
+  }
+  F.openJoinInvite = openJoinInvite;
+  $('#btn-join-invite').addEventListener('click', openJoinInvite);
 
   $('#btn-old-account').addEventListener('click', () => {
     F.closeSheet();
